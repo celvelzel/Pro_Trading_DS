@@ -50,9 +50,9 @@ export function Sidebar() {
           <TrendingUp className="size-4 text-primary-foreground" strokeWidth={2.5} />
         </div>
         <div className="min-w-0 leading-tight">
-          <h1 className="truncate text-sm font-semibold tracking-tight text-foreground">
+          <p className="truncate text-sm font-semibold tracking-tight text-foreground">
             Lobster Quant
-          </h1>
+          </p>
           <p className="truncate text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
             Trading Terminal
           </p>
