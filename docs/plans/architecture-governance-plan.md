@@ -122,7 +122,7 @@ flowchart LR
 
 | 从哪里运行 | 基线命令 / 条件 | 要收集的证据 |
 |---|---|---|
-| 仓库根目录，PowerShell | `$env:PYTHONPATH = "$PWD;$PWD/backend;$PWD/lobster_quant"`；`python -m pytest backend/tests -q`；在量化目录执行 `python -m pytest tests -q` | Python/依赖版本、根目录与脚本两种启动方式、失败节点、耗时、无外网复跑条件。已跟踪测试模块分别有 31、25 个 |
+| 仓库根目录，PowerShell | `$env:PYTHONPATH = "$PWD;$PWD/backend"`；`python -m pytest backend/tests -q`；在量化目录执行 `python -m pytest tests -q` | Python/依赖版本、根目录与脚本两种启动方式、失败节点、耗时、无外网复跑条件。已跟踪测试模块分别有 31、25 个 |
 | 临时数据库 | `alembic heads`、`alembic upgrade head`；在可丢弃副本从旧 revision 升级，核对历史行与查询 | 当前历史链 0001 至 0005；对 Alembic 与 ORM 成对核对。建新空表不能替代旧数据升级测试 |
 | Web 目录 | `npm ci`、`npm run test:unit`、`npx --no-install tsc --noEmit`、`npm run lint`、`npm run build`、`npm run test:e2e -- --project=chromium`；视觉/布局批次再跑移动及相关浏览器 | 16 个 Vitest 文件、11 个 Playwright spec。区分浏览器 mock 和真实 API 联调；当前 Playwright 默认可复用 3000 上的进程，必须核对所测构建或给测试独立端口 |
 | 仓库根目录，隔离评测输出 | `python eval/run_agent_eval.py`、`python eval/run_rag_eval.py`、`python eval/run_recovery_eval.py`；金融运行 `python eval/run_financial_mas_w8.py --domain all --output-dir <临时目录>` | 前三项按脚本可能写入已跟踪的结果路径，应在可丢弃副本执行。按版本比较确定性契约、预算/约束、引用和恢复；单列模型、行情、基础设施实测 |
@@ -134,10 +134,10 @@ flowchart LR
 
 | 约束 | 最小执行方式 | 初始门槛与升级 |
 |---|---|---|
-| 依赖方向与环 | Python AST 和 TS 项目解析产出文件与模块两级的有向边；强连通组给出可定位的回边。按类型、运行、延迟、注册与装配分组；补任务/入口清单 | 先冻结现有例外（路径、边、原因、责任和复查条件）；禁止新反向边、新运行环及已有环扩大。消除后同批删例外。禁止用新延迟导入或宽泛忽略绕开检查 |
-| 规则/状态权威 | 对已治理的命名入口用窄 AST/ESLint 限制；用同一行为样例驱动不同调用方。在 B02 检查列表字段跨服务快照重复写入，在 B03 检查后台导入 routes | 范围限于已稳定的规则；每个门禁附一个应当失败的最小样例和一个应当通过的合理用例，避免全库关键字黑名单 |
+| 依赖方向与环 | Python AST 和 TS 项目解析产出文件与模块两级的有向边；强连通组给出可定位的回边。按类型、运行、延迟、注册与装配分组；补任务/入口清单 | 已落地：`tools/architecture/module_graph.py` 产出模块级有向边并区分运行边与类型边（`TYPE_CHECKING` 守卫内的导入不参与运行期环）；运行期依赖环已清零，跨层例外已清零，`cycle_baseline.json` 现为空基线，新环或新跨层边即失败；TS 侧仍待补 |
+| 规则/状态权威 | 对已治理的命名入口用窄 AST/ESLint 限制；用同一行为样例驱动不同调用方。在 B02 检查列表字段跨服务快照重复写入，在 B03 检查后台导入 routes | 已落地：模块身份唯一、导入可达、依赖声明完整三项进入 `pytest backend/tests`；评分权重与自选列表各以跨语言契约测试约束；每个门禁附一个应当失败的最小样例和一个应当通过的合理用例 |
 | API、数据与权限契约 | 规范化 OpenAPI diff 加 wire 样例；事件、WS、任务与旧文件独立契约测试。复用 financial execution authorization、cross admission、worker registration 和 RAG 测试 | 外部可观察的删改需明确兼容方案或决策；运行来源、会话范围、过期/越权、预算和失败无副作用纳入回归。HTTP 身份、工作流审批和 Worker 执行授权分别验收 |
-| 设计与构建 | 复用现有 ESLint、类型检查、构建、设计回归 spec；对新重复样式约束到可证明等价的 token。Ruff/mypy 先核实现有覆盖路径 | PR 运行受影响域与跨域契约，集成运行全套；数据库/队列改动运行真实服务套件。先记录历史失败，再按域收紧；禁止以整库格式化或删除失败断言换取通过 |
+| 设计与构建 | 复用现有 ESLint、类型检查、构建、设计回归 spec；对新重复样式约束到可证明等价的 token。Ruff/mypy 先核实现有覆盖路径 | 已落地：`.github/workflows/ci.yml` 运行架构检查、lint 棘轮、量化测试、后端测试与迁移、前端 lint/tsc/单测/构建；ESLint 基线已清零，Ruff 改为按域棘轮且已治理域归零，全库 1327 → 1277；数据库/队列改动的真实服务套件见本轮任务池 |
 
 ### 一批提交怎样形成闭环
 
@@ -152,7 +152,7 @@ flowchart LR
 
 | 决策 | 必须回答的问题 / 提交给谁 | 可独立推进的部分 |
 |---|---|---|
-| D1 期权估算产品语义 | 无真实期权链时应按哪套日线算法估算，还是明确显示数据不可用？当前价格路径与历史链上公式输入不同。产品/量化负责人给出固定输入和预期输出 | 锁定真实链返回、估算标识及不可用表现，查 Git 历史和测试；不以默认常数模拟验收 |
+| D1 期权估算产品语义 | 无真实期权链时应按哪套日线算法估算，还是明确显示数据不可用？历史函数 `calc_max_pain(calls, puts, current_price)`、`find_support_resistance(calls, puts)`、`calc_put_call_ratio(calls, puts)` 接收的是期权链而非日线 DataFrame，因此“按日线估算”必须先给出新算法与固定样例。产品/量化负责人给出固定输入和预期输出 | 已锁定真实链返回、估算标识及不可用表现；不可用时返回 503 而非默认常数；悬空导入与错误契约的估算分支已删除 |
 | D2 设置和草稿 | 设置是否跨设备/进程持久化？离线编辑和失败重置承诺什么？评分权重 0.01 与 0.05 的允许范围是否对应同一操作？由产品与核心引擎所有者确认 | 锁定已有行为、归一等价映射、对照层间约束；变更接受范围单独发版 |
 | D3 多实例和权限模型 | 由部署所有者确认 API 工作进程数、文件卷、外部认证网关、用户/租户与资源访问边界。源码中的工作流审批和执行授权只覆盖相应动作 | 梳理 HTTP/WS/SSE/上传入口的身份来源、读写方及拒绝样例；验证现有会话/产物范围。需要新增账户体系、共享文件迁库或跨进程告警协调则另案 |
 | D4 告警重复触发 | 相同观测被轮询与后台读取时是否应只入历史一次？既有 GET 有写副作用，去重改变未读条数。产品负责人确认事件定义、时间窗和补发语义 | 共用判定函数，保留两端原有入库时点；测试明确记录双入口调用时的当前条数 |
@@ -171,11 +171,56 @@ D1 纳入 B08 的独立期权切片。先由量化负责人提供带单位、来
 
 | 批次 | 状态 | 基线 / 实施提交 | 已验收证据 | 下一步 / 阻塞 |
 |---|---|---|---|---|
-| 规划 | 已完成静态审计 | 8179c3f / 见本文件 Git 历史 | 跟踪文件清单、两层导入扫描、源码与 Git 历史交叉核对 | B00 |
-| B00 | 待领取 | 实施时填写 | 尚未建立测试运行基线 | 先锁定集成 SHA 与临时数据路径 |
-| B01–B12 | 待实施，各批次按上表拆行 | — | — | 按前置条件领取；D1–D6 独立追踪 |
+| 规划 | 已完成静态审计 | 8179c3f | 跟踪文件清单、两层导入扫描、源码与 Git 历史交叉核对 | — |
+| B00 建立可重放基线 | 验收通过 | 8179c3f（独立 worktree `.worktrees/baseline`） | 后端 850 passed / 769s；量化 711 passed；前端 230 passed / 16 files；tsc 通过；lint 20 errors / 7 warnings；`npm run build` 通过；alembic head `0005_financial_datasets` | 基线 worktree 保留作回归对照 |
+| B01 恢复告警存储契约 | 验收通过 | c60b9ad | 告警 CRUD、已读、触发历史与策略历史读取用例通过；策略历史改用真实存在的方法名 | 与 B03 同批提交 |
+| B02 自选股单一状态 | 验收通过 | ed92cc1 | 服务端列表为唯一状态源；`useWatchlist` 组合 Hook；并发删除不再回退旧列表 | — |
+| B03 告警判定 | 验收通过 | c60b9ad | `services/alert_rules.py` 统一判定，HTTP 与后台监控共用 | 与 B01 同批提交 |
+| B04 数据访问与兼容 | 验收通过 | ef83615 | `json_io` 原子写；`watchlist_store`、`portfolio_store` 单一入口；`financial_live.read_holdings` 复用 PortfolioStore | — |
+| B05 设置与环境 | 验收通过 | ff02dfb / 225783f | 评分权重单一来源 `lobster_quant/src/config/scoring.py`＋跨语言契约测试；13 处环境变量读取收敛到 `backend/deployment.py`；Compose 修复 embedding 变量未传入容器的缺陷 | 权重容差取值见 D2 |
+| B06 错误与可观测性 | 验收通过 | fa9af4e | `build_error_response` 为唯一构造器；404/422/500/503 同形；request_id 与 `X-Request-ID` 头一致；未匹配路由返回统一信封 | 旧 503 信封把 request_id 放在 error 内，现统一到顶层，前端两处兼容读取 |
+| B07 API 与浏览器传输 | 验收通过 | aec340a | `lib/http.ts` 为单一传输层；三个客户端各自保留原有错误类型；agent-api 的 request_id 不再为空 | — |
+| B08 期权数据真实性 | 验收通过（D1 待决） | 58b6c6f | 真实链返回 `estimated=false`；无链返回 503 `DATA_UNAVAILABLE`；价格估算分支与悬空导入一并删除；`estimation_method` 统一为 `estimationMethod` | D1：是否仍需日线估算，需要哪套算法与样例 |
+| B11a 设计规范与工具链 | 验收通过 | 2e63752 | 前端 lint 20 errors → 0 errors（余 1 条 TanStack Virtual 警告）；tsc 通过；三个手写取数 Hook 改用查询缓存 | — |
+| B11b 遗留入口与门禁 | 验收通过 | 19229f2 | 新增 `.github/workflows/ci.yml`；`tools/architecture` 以 AST 检查悬空导入、模块身份、依赖环与跨层边；同一组检查进入 `pytest backend/tests` | 依赖环与跨层边按基线冻结，新增即失败 |
+| B11c 依赖声明收敛 | 验收通过 | dc8ce7b | 删除 `lobster_quant/requirements.txt`；pyproject 与 `backend/requirements.txt` 为唯一两处声明；导入但未声明的包使门禁失败 | 打包仍会产出历史 `src` 包，待重新打包时清理 |
+| E7 模块身份统一 | 验收通过 | 5df4dc7 | 量化包统一为 `lobster_quant.src.*`，数据库层统一为 `db.*`；移除 PYTHONPATH 中的 `lobster_quant` 旧别名；alembic 五段迁移在 SQLite 上从零升级通过 | 量化包仍以命名空间包方式提供 |
+| CI 稳定性 | 验收通过 | 9b0ecd5 | 两处时间敏感断言在负载下不再误报 | — |
+| B09 General 作业与 RAG | 验收通过 | 045898c | `services/compute_queue.enqueue_backtest_job` 成为投递作业的唯一入口；`agent.tools.backtest` 不再 import worker 层；跨层例外从 `cycle_baseline.json` 删除 | Celery 任务名保持 `backend.workers.*`（线上标识，非导入路径） |
+| B10 金融执行边界 | 验收通过 | 151ff49 | 纯规则下沉为 `agent/shared/rules.py` 叶子模块；`cross_admission`、`artifact_store` 不再回头 import dispatch；门禁区分类型边与运行边 | 运行期依赖环清零；类型边仍单独可见 |
+| CI 门禁自检 | 验收通过 | 3219bf9 | 架构检查曾把已导入的 `kombu` 判为缺失（kombu 装载时替换自身模块对象且不留 `__spec__`），改为先查 `sys.modules`；契约测试补回归用例 | 门禁自身不再产生假阳性 |
+| Ruff 域收紧 | 验收通过 | 71b1a87 | 棘轮改为按域记账；`tools`、`backend/{db,rag,services,workers,observability,migrations}` 与 `backend/main.py` 归零；全库 1327 → 1277 | `backend/api`、`backend/agent`、`backend/tests`、`lobster_quant/*` 保留记录数 |
+| 部署依赖修复 | 验收通过 | 9e7aab4 | 镜像缺 `greenlet`（`SQLAlchemy` 未装 `[asyncio]` 扩展），容器内迁移与 API 均无法启动；补扩展后五段迁移、API ready 与一次投递回放在独立 Compose 项目中通过 | CI 安装脚本读同一份 requirements，backend job 同样受益 |
+| ADR-0006 | 已记录 | 5df4dc7 / 文档 | 模块身份唯一化写成长期约束：`lobster_quant.src.*` 为量化包唯一名，backend 内部模块用 `db.*`/`workers.*` 等唯一名 | 复评条件：部署不再把仓库根目录放入 Python path，或量化包改为正式发行 |
+| B12 收敛复审 | 进行中 | — | 本轮复审对照新旧权威来源与删除清单 | 剩余事项见 D1–D6 与本表下方的任务池 |
 
 每一行保存日期、所有者、状态、基线/交付 SHA、已删实现、测试证据、遗留风险及下个可领事项。状态使用“待领取 / 进行中 / 待决策 / 验收通过 / 已回退”。ADR 记录上下文、选择及替代方案、受影响的调用者和存量数据、迁移/回退、验证证据与重新评估条件。任务池新项需包含最小复现、影响、复杂度来源和完成判据；仅因文件很长或命名不整齐的条目先不排期。
+
+### 本轮验证记录（2026-12-01）
+
+| 验证 | 命令 | 结果 |
+|---|---|---|
+| 后端全量 | `python -m pytest backend/tests -q` | 951 passed（12m11s） |
+| 量化库全量 | `cd lobster_quant; python -m pytest tests -q` | 735 passed |
+| 前端单测 | `cd lobster-quant-web; npm run test:unit` | 253 passed / 19 files |
+| 前端 lint | `npm run lint` | 0 errors、1 warning（TanStack Virtual 既有告警） |
+| 前端类型 | `npx --no-install tsc --noEmit` | 通过 |
+| 架构门禁 | `python -m tools.architecture.check_architecture` | 通过；运行期依赖环 0、跨层例外 0 |
+| Lint 棘轮 | `python tools/ci/check_ruff_baseline.py` | 1277 条 / 5 个域，与记录一致 |
+| 迁移（SQLite） | `alembic upgrade head` | 五段通过 |
+| 真实服务 | 独立 Compose 项目 `pro_trading_gov` | PostgreSQL 五段迁移通过；API `/api/health/ready` 200；两个 Worker 各可见 6 个任务名；一次投递回放成功 |
+
+未覆盖范围：AI provider 未配置，真实模型调用路径未验证；Playwright 浏览器层未进入 CI；Streamlit 旧 UI 待产品决策；量化包的发行物形态未验证。
+
+### 本轮新增任务池
+
+| 任务 | 状态 | 最小复现 | 影响 | 复杂度来源 | 完成判据 |
+|---|---|---|---|---|---|
+| 量化包重新打包 | 待领取 | 在 `lobster_quant/` 执行 `pip install -e .` 后 `import src` 仍可用 | 顶层 `src` 占用全局命名空间，旧模块身份仍可被误用 | 项目目录名与包名同层，hatchling 自动探测选中了 `src` | 可安装包只暴露 `lobster_quant`，`import src` 失败，架构检查覆盖打包产物 |
+| Ruff 剩余域收紧 | 待领取 | `python tools/ci/check_ruff_baseline.py` 报 `backend/api` 432、`backend/agent` 122、`backend/tests` 487、`lobster_quant/src` 216、`lobster_quant/tests` 20 | 这五处仍不能作为硬门禁 | 历史代码未按当前规则集整理；`lobster_quant/src` 大量 `from .contracts import *` 造成 F405 噪声 | 逐域降到 0；先消 star import，再消命名与现代化告警 |
+| Streamlit 旧 UI 去留 | 待决策 | `lobster_quant/src/ui` 只被自身引用，无后端与前端调用方 | 镜像体积随 streamlit 增长，且与 React 前端功能重叠 | 旧入口尚未完成退役确认 | 产品确认后删除或写明保留范围与复查条件，并处理 streamlit 依赖声明；并入 D5 |
+| Playwright 进入 CI | 待领取 | 11 个 spec 需要真实 API 与 3000 端口进程 | 浏览器层回归目前只在本地人工执行 | 测试依赖外部进程与固定端口 | 独立端口启动受控后端，spec 在 CI 中稳定通过 |
+| 数据库与队列真实服务验证 | 验收通过 | 独立 Compose 项目 `pro_trading_gov` 启动 PostgreSQL(pgvector)、Redis、迁移、API 与两个 Worker | Compose 就绪与迁移锁行为此前未取证 | 需要可用的隔离基础设施与镜像 | 五段迁移在 PostgreSQL 上全部通过；API `/api/health/ready` 返回 200（database ready、redis configured，AI provider 未配置属预期）；两个 Worker 各可见 6 个任务名；从 API 进程投递 `health_check` 到 agent 队列，Worker 取回并成功回传结果 |
 
 ## 7. 完成标准与停止条件
 

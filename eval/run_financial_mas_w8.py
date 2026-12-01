@@ -1190,7 +1190,7 @@ def main():
     args = parser.parse_args()
     if args.output_dir.exists() and any(args.output_dir.iterdir()):
         parser.error("output directory must be empty to preserve previous evaluation artifacts")
-    command = (f"$env:PYTHONPATH='backend;.;lobster_quant'; python eval/run_financial_mas_w8.py "
+    command = (f"$env:PYTHONPATH='backend;.'; python eval/run_financial_mas_w8.py "
         f"--domain {args.domain} --output-dir {args.output_dir.as_posix()}"
         + (" --quiet" if args.quiet else ""))
     summary = run(args.output_dir, domain=args.domain, verbose=not args.quiet, invocation=command)

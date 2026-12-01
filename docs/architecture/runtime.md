@@ -5,7 +5,7 @@
 The API runs from the repository root with the backend directory on the Python path:
 
 ```powershell
-$env:PYTHONPATH="backend;lobster_quant"
+$env:PYTHONPATH="backend;."
 python -m uvicorn backend.main:app --reload
 ```
 
