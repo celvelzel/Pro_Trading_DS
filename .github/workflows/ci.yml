@@ -97,6 +97,8 @@ jobs:
         run: npm run lint
       - name: Type check
         run: npx tsc --noEmit
+      - name: Check web import cycles
+        run: node tools/check-import-cycles.mjs
       - name: Test
         run: npm run test:unit
       - name: Build
