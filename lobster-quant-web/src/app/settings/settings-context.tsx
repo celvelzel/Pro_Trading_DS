@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useSettings, useUpdateSettings, useResetSettings } from '@/hooks/useSettings'
+import { SCORING_WEIGHT_SUM_EPSILON, SCORING_WEIGHT_SUM_TOLERANCE } from '@/lib/constants'
 import type { AppSettings } from '@/lib/types'
 
 // ============================================================================
@@ -21,7 +22,7 @@ export function validateScoringWeights(
 ): ValidationErrors {
   const errors: ValidationErrors = {}
   const total = trend + momentum + volume + pattern
-  if (Math.abs(total - 1) > 0.05) {
+  if (Math.abs(total - 1) > SCORING_WEIGHT_SUM_TOLERANCE + SCORING_WEIGHT_SUM_EPSILON) {
     errors.scoringTotal = `Weights sum to ${total.toFixed(2)}, should be ~1.00`
   }
   return errors

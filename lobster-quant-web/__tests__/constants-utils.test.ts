@@ -9,8 +9,9 @@ import {
   TIMEFRAMES,
   CHART_COLORS,
   DEFAULT_SCORING_WEIGHTS,
+  SCORING_WEIGHT_SUM_TOLERANCE,
+  DEFAULT_APP_SETTINGS,
   SCORE_THRESHOLDS,
-  DEFAULT_BACKTEST_PARAMS,
 } from '@/lib/constants'
 
 // ─── cn utility ─────────────────────────────────────────────────
@@ -117,6 +118,66 @@ describe('DEFAULT_SCORING_WEIGHTS', () => {
       DEFAULT_SCORING_WEIGHTS.pattern
     expect(sum).toBeCloseTo(1.0)
   })
+
+  it('matches the server defaults', () => {
+    expect(DEFAULT_SCORING_WEIGHTS.trend).toBe(0.40)
+    expect(DEFAULT_SCORING_WEIGHTS.momentum).toBe(0.20)
+    expect(DEFAULT_SCORING_WEIGHTS.volume).toBe(0.15)
+    expect(DEFAULT_SCORING_WEIGHTS.pattern).toBe(0.25)
+  })
+})
+
+// ─── SCORING_WEIGHT_SUM_TOLERANCE ──────────────────────────────
+
+describe('SCORING_WEIGHT_SUM_TOLERANCE', () => {
+  it('matches the server tolerance', () => {
+    expect(SCORING_WEIGHT_SUM_TOLERANCE).toBe(0.05)
+  })
+})
+
+// ─── DEFAULT_APP_SETTINGS ──────────────────────────────────────
+
+describe('DEFAULT_APP_SETTINGS', () => {
+  it('matches the server defaults field by field', () => {
+    expect(DEFAULT_APP_SETTINGS.markets).toEqual({
+      enableUS: true,
+      enableHK: true,
+      enableA: false,
+    })
+    expect(DEFAULT_APP_SETTINGS.data).toEqual({ dataYears: 3, cacheTTL: 3600 })
+    expect(DEFAULT_APP_SETTINGS.scoring).toEqual({
+      trend: 0.40,
+      momentum: 0.20,
+      volume: 0.15,
+      pattern: 0.25,
+    })
+    expect(DEFAULT_APP_SETTINGS.backtest).toEqual({
+      holdingDays: 20,
+      minScore: 20,
+      lookbackDays: 500,
+      slippagePct: 0.001,
+      commissionPct: 0.001,
+    })
+    expect(DEFAULT_APP_SETTINGS.offFilter).toEqual({
+      vixThreshold: 35.0,
+      atrPctThreshold: 0.05,
+      gapThreshold: 0.08,
+      minVolumeRatio: 0.05,
+      ma200RecoveryDays: 60,
+    })
+    expect(DEFAULT_APP_SETTINGS.indicators).toEqual({
+      maShortPeriod: 20,
+      maLongPeriod: 200,
+      rsiPeriod: 14,
+      atrPeriod: 14,
+      macdFast: 12,
+      macdSlow: 26,
+      macdSignal: 9,
+      bbPeriod: 20,
+      bbStd: 2.0,
+    })
+    expect(DEFAULT_APP_SETTINGS.benchmarkSymbol).toBe('SPY')
+  })
 })
 
 // ─── SCORE_THRESHOLDS ───────────────────────────────────────────
@@ -134,14 +195,3 @@ describe('SCORE_THRESHOLDS', () => {
   })
 })
 
-// ─── DEFAULT_BACKTEST_PARAMS ────────────────────────────────────
-
-describe('DEFAULT_BACKTEST_PARAMS', () => {
-  it('has holding days', () => {
-    expect(DEFAULT_BACKTEST_PARAMS.holdingDays).toBe(10)
-  })
-
-  it('has minimum score', () => {
-    expect(DEFAULT_BACKTEST_PARAMS.minScore).toBe(60)
-  })
-})

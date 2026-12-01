@@ -3,6 +3,8 @@
  * Application-wide constants and configuration.
  */
 
+import type { AppSettings } from '@/lib/types'
+
 // ============================================================================
 // API Configuration
 // ============================================================================
@@ -58,26 +60,84 @@ export const CHART_COLORS = {
 // Scoring Configuration
 // ============================================================================
 
-export const DEFAULT_SCORING_WEIGHTS = {
-  trend: 0.3,
-  momentum: 0.3,
-  volume: 0.2,
-  pattern: 0.2,
-} as const
+/**
+/**
+ * How far the scoring weights may deviate from a total of 1.0.
+ *
+ * Mirrors `SCORING_WEIGHT_SUM_TOLERANCE` in
+ * `lobster_quant/src/config/scoring.py`.
+ */
+export const SCORING_WEIGHT_SUM_TOLERANCE = 0.05
+
+/**
+ * Absorbs the rounding error of a sum that sits exactly on the tolerance.
+ *
+ * Mirrors `SCORING_WEIGHT_SUM_EPSILON` in
+ * `lobster_quant/src/config/scoring.py`.
+ */
+export const SCORING_WEIGHT_SUM_EPSILON = 1e-9
+
+/**
+ * The settings an installation starts from.
+ *
+ * Mirrors the field defaults of `lobster_quant/src/config/settings.py`, which
+ * reads them from `lobster_quant/src/config/defaults.py`. The server stays
+ * the authority; the contract test in
+ * `backend/tests/test_settings_contract.py` keeps this copy honest.
+ */
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  markets: {
+    enableUS: true,
+    enableHK: true,
+    enableA: false,
+  },
+  data: {
+    dataYears: 3,
+    cacheTTL: 3600,
+  },
+  scoring: {
+    trend: 0.40,
+    momentum: 0.20,
+    volume: 0.15,
+    pattern: 0.25,
+  },
+  backtest: {
+    holdingDays: 20,
+    minScore: 20,
+    lookbackDays: 500,
+    slippagePct: 0.001,
+    commissionPct: 0.001,
+  },
+  offFilter: {
+    vixThreshold: 35.0,
+    atrPctThreshold: 0.05,
+    gapThreshold: 0.08,
+    minVolumeRatio: 0.05,
+    ma200RecoveryDays: 60,
+  },
+  indicators: {
+    maShortPeriod: 20,
+    maLongPeriod: 200,
+    rsiPeriod: 14,
+    atrPeriod: 14,
+    macdFast: 12,
+    macdSlow: 26,
+    macdSignal: 9,
+    bbPeriod: 20,
+    bbStd: 2.0,
+  },
+  benchmarkSymbol: 'SPY',
+}
+
+/**
+ * Default weight of each scoring factor, taken from the application defaults.
+ */
+export const DEFAULT_SCORING_WEIGHTS = DEFAULT_APP_SETTINGS.scoring
 
 export const SCORE_THRESHOLDS = {
   bullish: 70,
   neutral: 40,
   bearish: 0,
-} as const
-
-// ============================================================================
-// Backtest Configuration
-// ============================================================================
-
-export const DEFAULT_BACKTEST_PARAMS = {
-  holdingDays: 10,
-  minScore: 60,
 } as const
 
 // ============================================================================

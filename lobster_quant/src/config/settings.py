@@ -8,6 +8,35 @@ from typing import Literal
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from .defaults import (
+    DEFAULT_ATR_PERIOD,
+    DEFAULT_BACKTEST_COMMISSION_PCT,
+    DEFAULT_BACKTEST_HOLDING_DAYS,
+    DEFAULT_BACKTEST_LOOKBACK_DAYS,
+    DEFAULT_BACKTEST_MIN_SCORE,
+    DEFAULT_BACKTEST_SLIPPAGE_PCT,
+    DEFAULT_BB_PERIOD,
+    DEFAULT_BB_STD,
+    DEFAULT_BENCHMARK_SYMBOL,
+    DEFAULT_DATA_CACHE_TTL,
+    DEFAULT_DATA_YEARS,
+    DEFAULT_ENABLE_A_STOCK,
+    DEFAULT_ENABLE_HK_STOCK,
+    DEFAULT_ENABLE_US_STOCK,
+    DEFAULT_MACD_FAST,
+    DEFAULT_MACD_SIGNAL,
+    DEFAULT_MACD_SLOW,
+    DEFAULT_MA_LONG_PERIOD,
+    DEFAULT_MA_SHORT_PERIOD,
+    DEFAULT_OFF_ATR_PCT_THRESHOLD,
+    DEFAULT_OFF_GAP_THRESHOLD,
+    DEFAULT_OFF_MA200_RECOVERY_DAYS,
+    DEFAULT_OFF_MIN_VOLUME_RATIO,
+    DEFAULT_OFF_VIX_THRESHOLD,
+    DEFAULT_RSI_PERIOD,
+)
+from .scoring import DEFAULT_SCORING_WEIGHTS, validate_scoring_weight_sum
+
 
 class Settings(BaseSettings):
     """Unified application settings."""
@@ -25,16 +54,26 @@ class Settings(BaseSettings):
     # ============================================================
     # Market Configuration
     # ============================================================
-    enable_us_stock: bool = Field(default=True, description="Enable US stock market")
-    enable_hk_stock: bool = Field(default=True, description="Enable HK stock market")
-    enable_a_stock: bool = Field(default=False, description="Enable A-share market")
+    enable_us_stock: bool = Field(
+        default=DEFAULT_ENABLE_US_STOCK, description="Enable US stock market"
+    )
+    enable_hk_stock: bool = Field(
+        default=DEFAULT_ENABLE_HK_STOCK, description="Enable HK stock market"
+    )
+    enable_a_stock: bool = Field(
+        default=DEFAULT_ENABLE_A_STOCK, description="Enable A-share market"
+    )
 
     # ============================================================
     # Data Configuration
     # ============================================================
-    data_years: int = Field(default=3, ge=1, le=10, description="Years of historical data")
+    data_years: int = Field(
+        default=DEFAULT_DATA_YEARS, ge=1, le=10, description="Years of historical data"
+    )
     data_cache_dir: str = Field(default="./data/cache", description="Cache directory")
-    data_cache_ttl: int = Field(default=3600, ge=300, description="Cache TTL in seconds")
+    data_cache_ttl: int = Field(
+        default=DEFAULT_DATA_CACHE_TTL, ge=300, description="Cache TTL in seconds"
+    )
     data_timeout: int = Field(default=10, ge=1, le=60, description="API timeout in seconds")
     data_cache_max_memory_items: int = Field(
         default=500, ge=10, le=10000, description="Max items in memory cache (LRU eviction)"
@@ -66,41 +105,53 @@ class Settings(BaseSettings):
     # ============================================================
     # Technical Indicator Parameters
     # ============================================================
-    ma_short_period: int = Field(default=20, ge=5, le=100)
-    ma_long_period: int = Field(default=200, ge=50, le=500)
-    rsi_period: int = Field(default=14, ge=5, le=50)
-    atr_period: int = Field(default=14, ge=5, le=50)
-    macd_fast: int = Field(default=12, ge=5, le=50)
-    macd_slow: int = Field(default=26, ge=10, le=100)
-    macd_signal: int = Field(default=9, ge=5, le=50)
-    bb_period: int = Field(default=20, ge=5, le=100)
-    bb_std: float = Field(default=2.0, ge=1.0, le=4.0)
+    ma_short_period: int = Field(default=DEFAULT_MA_SHORT_PERIOD, ge=5, le=100)
+    ma_long_period: int = Field(default=DEFAULT_MA_LONG_PERIOD, ge=50, le=500)
+    rsi_period: int = Field(default=DEFAULT_RSI_PERIOD, ge=5, le=50)
+    atr_period: int = Field(default=DEFAULT_ATR_PERIOD, ge=5, le=50)
+    macd_fast: int = Field(default=DEFAULT_MACD_FAST, ge=5, le=50)
+    macd_slow: int = Field(default=DEFAULT_MACD_SLOW, ge=10, le=100)
+    macd_signal: int = Field(default=DEFAULT_MACD_SIGNAL, ge=5, le=50)
+    bb_period: int = Field(default=DEFAULT_BB_PERIOD, ge=5, le=100)
+    bb_std: float = Field(default=DEFAULT_BB_STD, ge=1.0, le=4.0)
 
     # ============================================================
     # Scoring Weights (must sum to 1.0)
     # ============================================================
-    score_weight_trend: float = Field(default=0.40, ge=0.0, le=1.0)
-    score_weight_momentum: float = Field(default=0.20, ge=0.0, le=1.0)
-    score_weight_volume: float = Field(default=0.15, ge=0.0, le=1.0)
-    score_weight_pattern: float = Field(default=0.25, ge=0.0, le=1.0)
+    score_weight_trend: float = Field(
+        default=DEFAULT_SCORING_WEIGHTS["trend"], ge=0.0, le=1.0
+    )
+    score_weight_momentum: float = Field(
+        default=DEFAULT_SCORING_WEIGHTS["momentum"], ge=0.0, le=1.0
+    )
+    score_weight_volume: float = Field(
+        default=DEFAULT_SCORING_WEIGHTS["volume"], ge=0.0, le=1.0
+    )
+    score_weight_pattern: float = Field(
+        default=DEFAULT_SCORING_WEIGHTS["pattern"], ge=0.0, le=1.0
+    )
 
     # ============================================================
     # Backtest Parameters
     # ============================================================
-    backtest_holding_days: int = Field(default=20, ge=5, le=100)
-    backtest_min_score: int = Field(default=20, ge=0, le=100)
-    backtest_lookback_days: int = Field(default=500, ge=100, le=2000)
-    backtest_slippage_pct: float = Field(default=0.001, ge=0.0, le=0.01)
-    backtest_commission_pct: float = Field(default=0.001, ge=0.0, le=0.01)
+    backtest_holding_days: int = Field(default=DEFAULT_BACKTEST_HOLDING_DAYS, ge=5, le=100)
+    backtest_min_score: int = Field(default=DEFAULT_BACKTEST_MIN_SCORE, ge=0, le=100)
+    backtest_lookback_days: int = Field(default=DEFAULT_BACKTEST_LOOKBACK_DAYS, ge=100, le=2000)
+    backtest_slippage_pct: float = Field(
+        default=DEFAULT_BACKTEST_SLIPPAGE_PCT, ge=0.0, le=0.01
+    )
+    backtest_commission_pct: float = Field(
+        default=DEFAULT_BACKTEST_COMMISSION_PCT, ge=0.0, le=0.01
+    )
 
     # ============================================================
     # OFF Filter Parameters
     # ============================================================
-    off_vix_threshold: float = Field(default=35.0, ge=10.0, le=100.0)
-    off_atr_pct_threshold: float = Field(default=0.05, ge=0.01, le=0.20)
-    off_gap_threshold: float = Field(default=0.08, ge=0.01, le=0.30)
-    off_min_volume_ratio: float = Field(default=0.05, ge=0.0, le=1.0)
-    off_ma200_recovery_days: int = Field(default=60, ge=10, le=200)
+    off_vix_threshold: float = Field(default=DEFAULT_OFF_VIX_THRESHOLD, ge=10.0, le=100.0)
+    off_atr_pct_threshold: float = Field(default=DEFAULT_OFF_ATR_PCT_THRESHOLD, ge=0.01, le=0.20)
+    off_gap_threshold: float = Field(default=DEFAULT_OFF_GAP_THRESHOLD, ge=0.01, le=0.30)
+    off_min_volume_ratio: float = Field(default=DEFAULT_OFF_MIN_VOLUME_RATIO, ge=0.0, le=1.0)
+    off_ma200_recovery_days: int = Field(default=DEFAULT_OFF_MA200_RECOVERY_DAYS, ge=10, le=200)
 
     # ============================================================
     # Circuit Breaker Configuration
@@ -122,7 +173,7 @@ class Settings(BaseSettings):
     # Benchmark
     # ============================================================
     benchmark_symbol: str = Field(
-        default="SPY", description="Benchmark symbol for market comparison"
+        default=DEFAULT_BENCHMARK_SYMBOL, description="Benchmark symbol for market comparison"
     )
 
     # ============================================================
@@ -168,13 +219,7 @@ class Settings(BaseSettings):
 
     def validate_weight_sum(self) -> bool:
         """Check if weights sum to approximately 1.0."""
-        total = (
-            self.score_weight_trend
-            + self.score_weight_momentum
-            + self.score_weight_volume
-            + self.score_weight_pattern
-        )
-        return abs(total - 1.0) < 0.01
+        return validate_scoring_weight_sum(self.scoring_weights)
 
 
 # Global settings instance

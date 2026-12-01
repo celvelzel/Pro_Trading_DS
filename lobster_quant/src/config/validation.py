@@ -3,6 +3,7 @@ Lobster Quant - Configuration Validation
 """
 
 from ..utils.logging import get_logger
+from .scoring import SCORING_WEIGHT_SUM_TOLERANCE, validate_scoring_weight_sum
 from .settings import Settings
 
 logger = get_logger()
@@ -58,7 +59,7 @@ def validate_settings(settings: Settings) -> list[str]:
 
 def validate_weight_sum(weights: dict[str, float]) -> bool:
     """
-    Check if scoring weights sum to ~1.0 (tolerance 0.01).
+    Check if scoring weights sum to ~1.0.
 
     Args:
         weights: Dictionary of scoring weights
@@ -66,8 +67,7 @@ def validate_weight_sum(weights: dict[str, float]) -> bool:
     Returns:
         True if weights sum to approximately 1.0, False otherwise
     """
-    total = sum(weights.values())
-    return abs(total - 1.0) <= 0.01
+    return validate_scoring_weight_sum(weights)
 
 
 def validate_market_config(markets: list[str]) -> list[str]:

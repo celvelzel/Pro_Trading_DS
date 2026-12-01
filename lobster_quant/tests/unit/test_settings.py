@@ -2,6 +2,16 @@
 Tests for Settings configuration.
 """
 
+import pytest
+
+from src.config.scoring import (
+    DEFAULT_SCORING_WEIGHTS,
+    SCORING_WEIGHT_SUM_EPSILON,
+    SCORING_WEIGHT_SUM_TOLERANCE,
+    scoring_weight_sum,
+    scoring_weight_sum_error,
+    validate_scoring_weight_sum,
+)
 from src.config.settings import Settings, get_settings, reload_settings
 from src.config.validation import validate_market_config, validate_settings, validate_weight_sum
 
@@ -84,3 +94,62 @@ class TestValidation:
         s = Settings(enable_us_stock=False, enable_hk_stock=False, enable_a_stock=False)
         warnings = validate_settings(s)
         assert any("No markets enabled" in w for w in warnings)
+
+
+class TestScoringContract:
+    """The scoring weight contract is the single owner of the rule."""
+
+    def test_defaults_sum_to_one(self):
+        assert scoring_weight_sum(DEFAULT_SCORING_WEIGHTS) == pytest.approx(1.0)
+
+    def test_the_default_weights_are_the_documented_ones(self):
+        assert DEFAULT_SCORING_WEIGHTS == {
+            "trend": 0.40,
+            "momentum": 0.20,
+            "volume": 0.15,
+            "pattern": 0.25,
+        }
+
+    def test_a_sum_exactly_on_the_tolerance_is_accepted(self):
+        weights = {"trend": 0.45, "momentum": 0.20, "volume": 0.15, "pattern": 0.25}
+
+        assert validate_scoring_weight_sum(weights) is True
+        assert validate_weight_sum(weights) is True
+
+    def test_a_sum_beyond_the_tolerance_is_rejected(self):
+        weights = {"trend": 0.46, "momentum": 0.20, "volume": 0.15, "pattern": 0.25}
+
+        assert validate_scoring_weight_sum(weights) is False
+        assert validate_weight_sum(weights) is False
+
+    def test_the_tolerance_is_inclusive_on_both_sides(self):
+        low = {"trend": 0.35, "momentum": 0.20, "volume": 0.15, "pattern": 0.25}
+        high = {"trend": 0.45, "momentum": 0.20, "volume": 0.15, "pattern": 0.25}
+
+        assert validate_scoring_weight_sum(low) is True
+        assert validate_scoring_weight_sum(high) is True
+
+    def test_the_epsilon_only_absorbs_rounding_error(self):
+        just_outside = {
+            "trend": 0.40 + SCORING_WEIGHT_SUM_TOLERANCE + SCORING_WEIGHT_SUM_EPSILON * 10,
+            "momentum": 0.20,
+            "volume": 0.15,
+            "pattern": 0.25,
+        }
+
+        assert validate_scoring_weight_sum(just_outside) is False
+
+    def test_the_error_message_reports_the_sum(self):
+        message = scoring_weight_sum_error(
+            {"trend": 0.5, "momentum": 0.5, "volume": 0.5, "pattern": 0.5}
+        )
+
+        assert message == "Scoring weights sum to 2.00, expected ~1.0"
+        assert scoring_weight_sum_error(DEFAULT_SCORING_WEIGHTS) is None
+
+    def test_settings_and_the_module_agree(self):
+        settings = Settings()
+
+        assert settings.validate_weight_sum() is validate_scoring_weight_sum(
+            settings.scoring_weights
+        )

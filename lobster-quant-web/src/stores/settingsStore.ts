@@ -1,65 +1,10 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { DEFAULT_SCORING_WEIGHTS } from '@/lib/constants'
+import { DEFAULT_APP_SETTINGS } from '@/lib/constants'
 import type {
-  MarketSettings,
-  DataSettings,
   ScoringWeights,
-  BacktestSettings,
-  OFFFilterSettings,
-  IndicatorSettings,
   AppSettings,
 } from '@/lib/types'
-
-// ============================================================================
-// Default Values (aligned with backend lobster_quant/src/config/settings.py)
-// ============================================================================
-
-const DEFAULT_MARKET_SETTINGS: MarketSettings = {
-  enableUS: true,
-  enableHK: true,
-  enableA: false,
-}
-
-const DEFAULT_DATA_SETTINGS: DataSettings = {
-  dataYears: 3,
-  cacheTTL: 3600,
-}
-
-const DEFAULT_SCORING: ScoringWeights = {
-  trend: DEFAULT_SCORING_WEIGHTS.trend,
-  momentum: DEFAULT_SCORING_WEIGHTS.momentum,
-  volume: DEFAULT_SCORING_WEIGHTS.volume,
-  pattern: DEFAULT_SCORING_WEIGHTS.pattern,
-}
-
-const DEFAULT_BACKTEST_SETTINGS: BacktestSettings = {
-  holdingDays: 20,
-  minScore: 20,
-  lookbackDays: 500,
-  slippagePct: 0.001,
-  commissionPct: 0.001,
-}
-
-const DEFAULT_OFF_FILTER: OFFFilterSettings = {
-  vixThreshold: 35.0,
-  atrPctThreshold: 0.05,
-  gapThreshold: 0.08,
-  minVolumeRatio: 0.05,
-  ma200RecoveryDays: 60,
-}
-
-const DEFAULT_INDICATORS: IndicatorSettings = {
-  maShortPeriod: 20,
-  maLongPeriod: 200,
-  rsiPeriod: 14,
-  atrPeriod: 14,
-  macdFast: 12,
-  macdSlow: 26,
-  macdSignal: 9,
-  bbPeriod: 20,
-  bbStd: 2.0,
-}
 
 // ============================================================================
 // Store Interface
@@ -110,12 +55,12 @@ interface SettingsState {
   benchmarkSymbol: string
 
   // Actions
-  setMarkets: (markets: Partial<MarketSettings>) => void
-  setDataSettings: (settings: Partial<DataSettings>) => void
+  setMarkets: (markets: Partial<AppSettings['markets']>) => void
+  setDataSettings: (settings: Partial<AppSettings['data']>) => void
   setScoringWeights: (weights: Partial<ScoringWeights>) => void
-  setBacktestSettings: (settings: Partial<BacktestSettings>) => void
-  setOFFFilter: (settings: Partial<OFFFilterSettings>) => void
-  setIndicators: (settings: Partial<IndicatorSettings>) => void
+  setBacktestSettings: (settings: Partial<AppSettings['backtest']>) => void
+  setOFFFilter: (settings: Partial<AppSettings['offFilter']>) => void
+  setIndicators: (settings: Partial<AppSettings['indicators']>) => void
   setBenchmark: (symbol: string) => void
   resetToDefaults: () => void
 
@@ -134,47 +79,47 @@ export const useSettingsStore = create<SettingsState>()(
   persist(
     (set, get) => ({
       // Market settings
-      enableUS: DEFAULT_MARKET_SETTINGS.enableUS,
-      enableHK: DEFAULT_MARKET_SETTINGS.enableHK,
-      enableA: DEFAULT_MARKET_SETTINGS.enableA,
+      enableUS: DEFAULT_APP_SETTINGS.markets.enableUS,
+      enableHK: DEFAULT_APP_SETTINGS.markets.enableHK,
+      enableA: DEFAULT_APP_SETTINGS.markets.enableA,
 
       // Data settings
-      dataYears: DEFAULT_DATA_SETTINGS.dataYears,
-      cacheTTL: DEFAULT_DATA_SETTINGS.cacheTTL,
+      dataYears: DEFAULT_APP_SETTINGS.data.dataYears,
+      cacheTTL: DEFAULT_APP_SETTINGS.data.cacheTTL,
 
       // Scoring weights
-      trendWeight: DEFAULT_SCORING.trend,
-      momentumWeight: DEFAULT_SCORING.momentum,
-      volumeWeight: DEFAULT_SCORING.volume,
-      patternWeight: DEFAULT_SCORING.pattern,
+      trendWeight: DEFAULT_APP_SETTINGS.scoring.trend,
+      momentumWeight: DEFAULT_APP_SETTINGS.scoring.momentum,
+      volumeWeight: DEFAULT_APP_SETTINGS.scoring.volume,
+      patternWeight: DEFAULT_APP_SETTINGS.scoring.pattern,
 
       // Backtest settings
-      holdingDays: DEFAULT_BACKTEST_SETTINGS.holdingDays,
-      minScore: DEFAULT_BACKTEST_SETTINGS.minScore,
-      lookbackDays: DEFAULT_BACKTEST_SETTINGS.lookbackDays,
-      slippagePct: DEFAULT_BACKTEST_SETTINGS.slippagePct,
-      commissionPct: DEFAULT_BACKTEST_SETTINGS.commissionPct,
+      holdingDays: DEFAULT_APP_SETTINGS.backtest.holdingDays,
+      minScore: DEFAULT_APP_SETTINGS.backtest.minScore,
+      lookbackDays: DEFAULT_APP_SETTINGS.backtest.lookbackDays,
+      slippagePct: DEFAULT_APP_SETTINGS.backtest.slippagePct,
+      commissionPct: DEFAULT_APP_SETTINGS.backtest.commissionPct,
 
       // OFF filter settings
-      vixThreshold: DEFAULT_OFF_FILTER.vixThreshold,
-      atrPctThreshold: DEFAULT_OFF_FILTER.atrPctThreshold,
-      gapThreshold: DEFAULT_OFF_FILTER.gapThreshold,
-      minVolumeRatio: DEFAULT_OFF_FILTER.minVolumeRatio,
-      ma200RecoveryDays: DEFAULT_OFF_FILTER.ma200RecoveryDays,
+      vixThreshold: DEFAULT_APP_SETTINGS.offFilter.vixThreshold,
+      atrPctThreshold: DEFAULT_APP_SETTINGS.offFilter.atrPctThreshold,
+      gapThreshold: DEFAULT_APP_SETTINGS.offFilter.gapThreshold,
+      minVolumeRatio: DEFAULT_APP_SETTINGS.offFilter.minVolumeRatio,
+      ma200RecoveryDays: DEFAULT_APP_SETTINGS.offFilter.ma200RecoveryDays,
 
       // Indicator settings
-      maShortPeriod: DEFAULT_INDICATORS.maShortPeriod,
-      maLongPeriod: DEFAULT_INDICATORS.maLongPeriod,
-      rsiPeriod: DEFAULT_INDICATORS.rsiPeriod,
-      atrPeriod: DEFAULT_INDICATORS.atrPeriod,
-      macdFast: DEFAULT_INDICATORS.macdFast,
-      macdSlow: DEFAULT_INDICATORS.macdSlow,
-      macdSignal: DEFAULT_INDICATORS.macdSignal,
-      bbPeriod: DEFAULT_INDICATORS.bbPeriod,
-      bbStd: DEFAULT_INDICATORS.bbStd,
+      maShortPeriod: DEFAULT_APP_SETTINGS.indicators.maShortPeriod,
+      maLongPeriod: DEFAULT_APP_SETTINGS.indicators.maLongPeriod,
+      rsiPeriod: DEFAULT_APP_SETTINGS.indicators.rsiPeriod,
+      atrPeriod: DEFAULT_APP_SETTINGS.indicators.atrPeriod,
+      macdFast: DEFAULT_APP_SETTINGS.indicators.macdFast,
+      macdSlow: DEFAULT_APP_SETTINGS.indicators.macdSlow,
+      macdSignal: DEFAULT_APP_SETTINGS.indicators.macdSignal,
+      bbPeriod: DEFAULT_APP_SETTINGS.indicators.bbPeriod,
+      bbStd: DEFAULT_APP_SETTINGS.indicators.bbStd,
 
       // Benchmark
-      benchmarkSymbol: 'SPY',
+      benchmarkSymbol: DEFAULT_APP_SETTINGS.benchmarkSymbol,
 
       // Actions
       setMarkets: (markets) => set((state) => ({ ...state, ...markets })),
@@ -192,17 +137,35 @@ export const useSettingsStore = create<SettingsState>()(
       setBenchmark: (symbol) => set({ benchmarkSymbol: symbol }),
 
       resetToDefaults: () => set({
-        ...DEFAULT_MARKET_SETTINGS,
-        dataYears: DEFAULT_DATA_SETTINGS.dataYears,
-        cacheTTL: DEFAULT_DATA_SETTINGS.cacheTTL,
-        trendWeight: DEFAULT_SCORING.trend,
-        momentumWeight: DEFAULT_SCORING.momentum,
-        volumeWeight: DEFAULT_SCORING.volume,
-        patternWeight: DEFAULT_SCORING.pattern,
-        ...DEFAULT_BACKTEST_SETTINGS,
-        ...DEFAULT_OFF_FILTER,
-        ...DEFAULT_INDICATORS,
-        benchmarkSymbol: 'SPY',
+        enableUS: DEFAULT_APP_SETTINGS.markets.enableUS,
+        enableHK: DEFAULT_APP_SETTINGS.markets.enableHK,
+        enableA: DEFAULT_APP_SETTINGS.markets.enableA,
+        dataYears: DEFAULT_APP_SETTINGS.data.dataYears,
+        cacheTTL: DEFAULT_APP_SETTINGS.data.cacheTTL,
+        trendWeight: DEFAULT_APP_SETTINGS.scoring.trend,
+        momentumWeight: DEFAULT_APP_SETTINGS.scoring.momentum,
+        volumeWeight: DEFAULT_APP_SETTINGS.scoring.volume,
+        patternWeight: DEFAULT_APP_SETTINGS.scoring.pattern,
+        holdingDays: DEFAULT_APP_SETTINGS.backtest.holdingDays,
+        minScore: DEFAULT_APP_SETTINGS.backtest.minScore,
+        lookbackDays: DEFAULT_APP_SETTINGS.backtest.lookbackDays,
+        slippagePct: DEFAULT_APP_SETTINGS.backtest.slippagePct,
+        commissionPct: DEFAULT_APP_SETTINGS.backtest.commissionPct,
+        vixThreshold: DEFAULT_APP_SETTINGS.offFilter.vixThreshold,
+        atrPctThreshold: DEFAULT_APP_SETTINGS.offFilter.atrPctThreshold,
+        gapThreshold: DEFAULT_APP_SETTINGS.offFilter.gapThreshold,
+        minVolumeRatio: DEFAULT_APP_SETTINGS.offFilter.minVolumeRatio,
+        ma200RecoveryDays: DEFAULT_APP_SETTINGS.offFilter.ma200RecoveryDays,
+        maShortPeriod: DEFAULT_APP_SETTINGS.indicators.maShortPeriod,
+        maLongPeriod: DEFAULT_APP_SETTINGS.indicators.maLongPeriod,
+        rsiPeriod: DEFAULT_APP_SETTINGS.indicators.rsiPeriod,
+        atrPeriod: DEFAULT_APP_SETTINGS.indicators.atrPeriod,
+        macdFast: DEFAULT_APP_SETTINGS.indicators.macdFast,
+        macdSlow: DEFAULT_APP_SETTINGS.indicators.macdSlow,
+        macdSignal: DEFAULT_APP_SETTINGS.indicators.macdSignal,
+        bbPeriod: DEFAULT_APP_SETTINGS.indicators.bbPeriod,
+        bbStd: DEFAULT_APP_SETTINGS.indicators.bbStd,
+        benchmarkSymbol: DEFAULT_APP_SETTINGS.benchmarkSymbol,
       }),
 
       toAppSettings: (): AppSettings => {
