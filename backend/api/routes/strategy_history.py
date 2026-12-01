@@ -8,6 +8,8 @@ from fastapi import APIRouter, HTTPException, Query
 from typing import List, Optional
 import os
 
+from services.alert_rules import get_alert_store
+
 router = APIRouter()
 
 DATA_DIR = os.path.join(
@@ -119,31 +121,28 @@ async def get_strategy_signals(strategy_id: str):
         if strategy is None:
             raise HTTPException(status_code=404, detail=f"Strategy {strategy_id} not found")
 
-        # Try to get triggered alerts from the alert store
+        # Triggered alerts are recorded per symbol, so they are returned as
+        # strategy context rather than filtered by strategy.
         try:
-            from lobster_quant.src.storage.alert_store import AlertStore
-
-            store = AlertStore(data_dir=DATA_DIR)
-            triggered = store.get_triggered_alerts()
-            # Filter alerts that might be related to this strategy
-            # (alerts are per-symbol, so we return all as strategy context)
-            return [
-                {
-                    "id": a.get("id", ""),
-                    "ruleId": a.get("ruleId", ""),
-                    "symbol": a.get("symbol", ""),
-                    "condition": a.get("condition", ""),
-                    "threshold": a.get("threshold", 0),
-                    "currentValue": a.get("currentValue", 0),
-                    "message": a.get("message", ""),
-                    "triggeredAt": a.get("triggeredAt", ""),
-                    "read": a.get("read", False),
-                }
-                for a in triggered
-            ]
-        except (ImportError, FileNotFoundError, Exception):
-            # AlertStore may not exist yet or have no data
+            triggered = get_alert_store().get_triggered_history()
+        except (OSError, ValueError):
+            # The alert store may not exist yet or hold no data.
             return []
+
+        return [
+            {
+                "id": a.get("id", ""),
+                "ruleId": a.get("ruleId", ""),
+                "symbol": a.get("symbol", ""),
+                "condition": a.get("condition", ""),
+                "threshold": a.get("threshold", 0),
+                "currentValue": a.get("currentValue", 0),
+                "message": a.get("message", ""),
+                "triggeredAt": a.get("triggeredAt", ""),
+                "read": a.get("read", False),
+            }
+            for a in triggered
+        ]
 
     except HTTPException:
         raise
