@@ -6,7 +6,7 @@ The API runs from the repository root with the backend directory on the Python p
 
 ```powershell
 $env:PYTHONPATH="backend;."
-python -m uvicorn backend.main:app --reload
+python -m uvicorn main:app --reload
 ```
 
 The frontend runs separately:
@@ -16,7 +16,7 @@ cd lobster-quant-web
 npm run dev
 ```
 
-Without Redis, agent and document requests use the local inline execution path. With Redis, Celery dispatches agent, compute, and RAG work to their dedicated queues.
+Without Redis, agent and document requests use the local inline execution path. With Redis, the `agent` queue handles agent runs, and the `compute` queue handles compute jobs and RAG ingestion.
 
 ## Compose deployment
 

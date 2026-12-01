@@ -112,7 +112,7 @@ flowchart LR
 | B11 设计规范、遗留入口与工具链 | B00；Web 设计资产、旧 UI/兼容入口、工程工具分别提交 | a. 把现行 token、导航、图表适配和组件入口写清，标注旧设计文档适用范围；用已有页面作视觉基线，仅迁同义样式。b. 查 compat、旧 UI 和前端缓存的导入、文档与仓外契约；确认后移除已替代实现。c. 对照量化 requirements/pyproject、镜像安装和本地路径，选择现有权威清单；将 B00 门禁接入实际 CI | 桌面/移动、明暗、图表单位和语义色、键盘/焦点、深链均一致；从空目录可构建和启动；兼容入口有明确调用者或退役证据，安装差异有解释 |
 | B12 收敛复审 | 每条工作线落地后增量执行，末次覆盖全仓；集成所有者 | 对照新旧图、权威来源与删除清单，对新发现重复执行同一循环，清理已失效的例外、文档指针和任务条目。同步部署文档中 RAG 实际队列等偏差 | 第 7 节指标达到，或每个剩余事项明确记录阻塞、风险、决策人和续做条件 |
 
-**下一个可领任务 B00。** 输入为实施开始时的干净 SHA、现有测试入口、历史 ADR 和本表。输出是基线摘要、可定位的契约样例、差异清单和首个复现用例。建议先测 `GET /api/alerts/rules` 及自选列表读取，再测所有入口。若前者因缺模块失败，保存原始失败并转 B01；自选测试使用临时文件覆盖路由依赖。这样在第一次改生产代码之前，就能区分修复与行为变化。
+**B00 的实施起点。** 输入为实施开始时的干净 SHA、现有测试入口、历史 ADR 和本表。输出是基线摘要、可定位的契约样例、差异清单和首个复现用例。建议先测 `GET /api/alerts/rules` 及自选列表读取，再测所有入口。若前者因缺模块失败，保存原始失败并转 B01；自选测试使用临时文件覆盖路由依赖。这样在第一次改生产代码之前，就能区分修复与行为变化。
 
 ## 5. 可复现验证与自动门禁
 
@@ -124,7 +124,7 @@ flowchart LR
 |---|---|---|
 | 仓库根目录，PowerShell | `$env:PYTHONPATH = "$PWD;$PWD/backend"`；`python -m pytest backend/tests -q`；在量化目录执行 `python -m pytest tests -q` | Python/依赖版本、根目录与脚本两种启动方式、失败节点、耗时、无外网复跑条件。已跟踪测试模块分别有 31、25 个 |
 | 临时数据库 | `alembic heads`、`alembic upgrade head`；在可丢弃副本从旧 revision 升级，核对历史行与查询 | 当前历史链 0001 至 0005；对 Alembic 与 ORM 成对核对。建新空表不能替代旧数据升级测试 |
-| Web 目录 | `npm ci`、`npm run test:unit`、`npx --no-install tsc --noEmit`、`npm run lint`、`npm run build`、`npm run test:e2e -- --project=chromium`；视觉/布局批次再跑移动及相关浏览器 | 16 个 Vitest 文件、11 个 Playwright spec。区分浏览器 mock 和真实 API 联调；当前 Playwright 默认可复用 3000 上的进程，必须核对所测构建或给测试独立端口 |
+| Web 目录 | `npm ci`、`npm run test:unit`、`npx --no-install tsc --noEmit`、`npm run lint`、`npm run build`、`npm run test:e2e -- --project=chromium`；视觉/布局批次再跑移动及相关浏览器 | 16 个 Vitest 文件、11 个 Playwright spec。区分浏览器 mock 和真实 API 联调；原基线曾复用 3000 上的进程。当前隔离端口及执行入口见收敛复审补记 |
 | 仓库根目录，隔离评测输出 | `python eval/run_agent_eval.py`、`python eval/run_rag_eval.py`、`python eval/run_recovery_eval.py`；金融运行 `python eval/run_financial_mas_w8.py --domain all --output-dir <临时目录>` | 前三项按脚本可能写入已跟踪的结果路径，应在可丢弃副本执行。按版本比较确定性契约、预算/约束、引用和恢复；单列模型、行情、基础设施实测 |
 | 独立 Compose 环境 | 配置临时环境文件和项目名、可用端口、独立卷；`docker compose --env-file <临时环境文件> config --quiet`；启动迁移、服务和两个 Worker 后探测 ready、任务投递/回放 | API+Worker 访问同库、文档同卷、金融输入来源可见，验证断线/重投。记录平台不可用的具体阻塞；部署前要求相应路径验证，绝不借用日常数据卷 |
 
@@ -134,7 +134,7 @@ flowchart LR
 
 | 约束 | 最小执行方式 | 初始门槛与升级 |
 |---|---|---|
-| 依赖方向与环 | Python AST 和 TS 项目解析产出文件与模块两级的有向边；强连通组给出可定位的回边。按类型、运行、延迟、注册与装配分组；补任务/入口清单 | 已落地：`tools/architecture/module_graph.py` 产出模块级有向边并区分运行边与类型边（`TYPE_CHECKING` 守卫内的导入不参与运行期环）；运行期依赖环已清零，跨层例外已清零，`cycle_baseline.json` 现为空基线，新环或新跨层边即失败；TS 侧仍待补 |
+| 依赖方向与环 | Python AST 和 TS 项目解析产出文件与模块两级的有向边；强连通组给出可定位的回边。按类型、运行、延迟、注册与装配分组；补任务/入口清单 | 已落地：`tools/architecture/module_graph.py` 产出模块级有向边并区分运行边与类型边（`TYPE_CHECKING` 守卫内的导入不参与运行期环）；运行期依赖环及跨层例外均为零。Web 门禁用 TypeScript 解析实际文件、路径别名、导入与再导出，检查静态边及字面量动态导入，并跳过纯类型边 |
 | 规则/状态权威 | 对已治理的命名入口用窄 AST/ESLint 限制；用同一行为样例驱动不同调用方。在 B02 检查列表字段跨服务快照重复写入，在 B03 检查后台导入 routes | 已落地：模块身份唯一、导入可达、依赖声明完整三项进入 `pytest backend/tests`；评分权重与自选列表各以跨语言契约测试约束；每个门禁附一个应当失败的最小样例和一个应当通过的合理用例 |
 | API、数据与权限契约 | 规范化 OpenAPI diff 加 wire 样例；事件、WS、任务与旧文件独立契约测试。复用 financial execution authorization、cross admission、worker registration 和 RAG 测试 | 外部可观察的删改需明确兼容方案或决策；运行来源、会话范围、过期/越权、预算和失败无副作用纳入回归。HTTP 身份、工作流审批和 Worker 执行授权分别验收 |
 | 设计与构建 | 复用现有 ESLint、类型检查、构建、设计回归 spec；对新重复样式约束到可证明等价的 token。Ruff/mypy 先核实现有覆盖路径 | 已落地：`.github/workflows/ci.yml` 运行架构检查、lint 棘轮、量化测试、后端测试与迁移、前端 lint/tsc/单测/构建；ESLint 基线已清零，Ruff 改为按域棘轮且已治理域归零，全库 1327 → 1277；数据库/队列改动的真实服务套件见本轮任务池 |
@@ -194,7 +194,7 @@ D1 纳入 B08 的独立期权切片。先由量化负责人提供带单位、来
 | ADR-0006 | 已记录 | 5df4dc7 / 文档 | 模块身份唯一化写成长期约束：`lobster_quant.src.*` 为量化包唯一名，backend 内部模块用 `db.*`/`workers.*` 等唯一名 | 复评条件：部署不再把仓库根目录放入 Python path，或量化包改为正式发行 |
 | 量化包重新打包 | 验收通过 | 6c5e156 | wheel 顶层只有 `lobster_quant` 与 dist-info，63 个模块都在 `lobster_quant/src/**` 下；装入独立 venv 后 `import src` 报 `ModuleNotFoundError`，`lobster_quant.src.config.scoring` 可深导入；editable 安装同样只暴露 `lobster_quant` | hatchling 不支持改写路径前缀的软链接，editable 安装改为指向仓库根目录 |
 | Lint 全域归零 | 验收通过 | dda35b6 | 1277 → 0；五个域的棘轮基线全部记 0，新增告警即失败 | 模型字段的 camelCase 名称属于线上契约，按例外放行 |
-| B12 收敛复审 | 进行中 | — | 本轮复审对照新旧权威来源与删除清单 | 剩余事项见 D1–D6 与本表下方的任务池 |
+| B12 收敛复审 | 复审完成 | a391140 | Python 与 Web 运行期导入均通过门禁，复查数据契约、打包及实际部署文档 | D1–D6 和复审发现的接口、存储边界见下文 |
 
 每一行保存日期、所有者、状态、基线/交付 SHA、已删实现、测试证据、遗留风险及下个可领事项。状态使用“待领取 / 进行中 / 待决策 / 验收通过 / 已回退”。ADR 记录上下文、选择及替代方案、受影响的调用者和存量数据、迁移/回退、验证证据与重新评估条件。任务池新项需包含最小复现、影响、复杂度来源和完成判据；仅因文件很长或命名不整齐的条目先不排期。
 
@@ -214,7 +214,7 @@ D1 纳入 B08 的独立期权切片。先由量化负责人提供带单位、来
 | 打包产物 | `python tools/ci/check_packaged_names.py` | wheel 只发布 `lobster_quant`；模块全部位于 `lobster_quant/src/**`；安装后 `import src` 失败 |
 | 可编辑安装 | 独立 venv `pip install -e ./lobster_quant` | 成功；`lobster_quant.__path__` 指向仓库；`find_spec('src')` 为 `None` |
 
-未覆盖范围：AI provider 未配置，真实模型调用路径未验证；Playwright 浏览器层未进入 CI；Streamlit 旧 UI 待产品决策；打包检查覆盖 wheel，未覆盖 sdist 与真实发布流水线。
+上述证据来自此前批次。最新浏览器、打包与架构门禁验证见下方收敛复审补记。AI provider 的真实模型调用与 Streamlit 的去留仍待后续验证或决策。
 
 ### 本轮新增任务池
 
@@ -223,9 +223,30 @@ D1 纳入 B08 的独立期权切片。先由量化负责人提供带单位、来
 | 量化包重新打包 | 验收通过 | 在 `lobster_quant/` 执行 `pip install -e .` 后 `import src` 仍可用 | 顶层 `src` 占用全局命名空间，旧模块身份仍可被误用 | 项目目录名与包名同层，hatchling 自动探测选中了 `src` | 已达成：wheel 与 editable 安装都只暴露 `lobster_quant`；`tools/ci/check_packaged_names.py` 进入 CI 的 architecture job |
 | Ruff 剩余域收紧 | 验收通过 | `python tools/ci/check_ruff_baseline.py` 报 `backend/api` 432、`backend/agent` 122、`backend/tests` 487、`lobster_quant/src` 216、`lobster_quant/tests` 20 | 这五处仍不能作为硬门禁 | 历史代码未按当前规则集整理；`lobster_quant/src` 大量 `from .contracts import *` 造成 F405 噪声 | 逐域降到 0；先消 star import，再消命名与现代化告警 |
 | Streamlit 旧 UI 去留 | 待决策 | `lobster_quant/src/ui` 只被自身引用，无后端与前端调用方 | 镜像体积随 streamlit 增长，且与 React 前端功能重叠 | 旧入口尚未完成退役确认 | 产品确认后删除或写明保留范围与复查条件，并处理 streamlit 依赖声明；并入 D5 |
-| Playwright 进入 CI | 待领取 | 11 个 spec 需要真实 API 与 3000 端口进程 | 浏览器层回归目前只在本地人工执行 | 测试依赖外部进程与固定端口 | 独立端口启动受控后端，spec 在 CI 中稳定通过 |
-| 模型字段命名归一 | 待领取 | `backend/api/models/*.py` 与 `lobster_quant/src/data/models.py` 共 170 个 camelCase 字段名 | 内部字段名与线上格式同名，改名要同时动前端、存储文件和构造点 | 字段名同时是 HTTP 契约与落盘格式，单纯改名会破坏兼容 | 需要一份字段改名加数据迁移的方案：snake_case 字段配 camelCase 别名，前端与存量文件同时读两种写法；先出样例再实施 |
+| Playwright 进入 CI | 本地验收通过，远端待跑 | 11 个 spec 需要前端和 API | 浏览器层回归进入 Web CI | Playwright 启动独立端口、真实 API 和临时 SQLite | 8f61b21 / e4379b7；本地模拟 CI 运行 Chromium 82 项通过，含移动视口与合成金融流程 |
+| 模型字段命名归一 | 已复审，保留边界字段 | `backend/api/models/*.py` 与 `lobster_quant/src/data/models.py` 共 170 个 camelCase 字段名 | 内部字段名与线上格式同名，改名要同时动前端、存储文件和构造点 | 字段名同时是 HTTP 契约与落盘格式，单纯改名会破坏兼容 | 按 ADR-0007 保留协议和落盘字段。Balanced 预设已实测以 `holdingDays` 读取并将同一字段写回；有实际解耦收益的内部模型可按单个业务切片迁移 |
 | 数据库与队列真实服务验证 | 验收通过 | 独立 Compose 项目 `pro_trading_gov` 启动 PostgreSQL(pgvector)、Redis、迁移、API 与两个 Worker | Compose 就绪与迁移锁行为此前未取证 | 需要可用的隔离基础设施与镜像 | 五段迁移在 PostgreSQL 上全部通过；API `/api/health/ready` 返回 200（database ready、redis configured，AI provider 未配置属预期）；两个 Worker 各可见 6 个任务名；从 API 进程投递 `health_check` 到 agent 队列，Worker 取回并成功回传结果 |
+
+### 收敛复审补记
+
+- 复查旧入口，保留 Celery 已发布的任务名和有调用方的兼容能力。修正文档启动入口与 RAG 队列说明。其他旧包名和 Streamlit 的仓外使用情况继续跟随 D5。
+- 浏览器联调修复策略客户端配置 API 地址后漏掉 `/api` 的问题，并为三份内置策略补齐模型要求的创建时间。时间采用预设首次纳入仓库的提交时间。两条策略存储路径仍需核对现有用户数据后统一，见下表。
+- 开发环境从 Web 目录执行 `npm run test:e2e -- --project=chromium`。Playwright 启动 `localhost:3001` 与 `127.0.0.1:18001`，迁移 SQLite 并初始化测试持仓和预设。CI 使用构建后的应用和独立临时目录，失败时保留测试报告与 trace。既有服务联调可将 `E2E_START_SERVERS` 设为 `0`，并显式指定 Web/API 地址及持仓校验目录。
+- 检查直接构建的 wheel 和由源码发行包重建的 wheel，两者的量化模块均位于 `lobster_quant/src`。真实发布流水线仍需在实际发版时验收。
+
+| 最新验证 | 证据 |
+|---|---|
+| Chromium，Windows 本地 CI 模式 | 82 项通过，单进程运行，前端使用生产构建。真实 API 迁移 SQLite 并执行合成金融流程。CI 配置已提交，GitHub Ubuntu job 尚未运行；其余浏览器项目未执行 |
+| 前端 | 253 项单测、TypeScript 和生产构建通过。ESLint 0 错误，保留 1 条 TanStack Virtual 原有警告 |
+| 后端与量化 | 策略／回测 56 项、仓库契约 9 项、量化库全量 735 项通过。后端 951 项全量结果沿用此前批次的证据 |
+| 依赖门禁 | Python 架构检查和 Ruff 通过。Web 扫描 171 个源码文件，运行期依赖环为零。带路径别名的一对循环样例会触发失败，纯类型回边通过 |
+| 打包 | 74bcdf8 同时检查直接构建和从 sdist 重建的 wheel。两个产物都只暴露 `lobster_quant` 并覆盖预期的 Python 模块 |
+
+| 复审发现 | 影响 | 续做条件 |
+|---|---|---|
+| 策略 CRUD 和回测／模拟从不同相对目录读取策略 | 从不同入口启动时，自建策略可出现在列表里却无法执行 | D5 的部署所有者确认各环境两处目录的存量与同 ID 冲突处理，再统一写入位置并演练回退 |
+| 数据源状态、扫描／回测历史、个股信号历史、模拟日志和权益曲线的旧请求路径返回 404 | 顶栏无法得到数据源状态，部分历史与图表缺少数据 | 各页面与 API 所有者确认数据来源与展示口径。现有接口的返回结构和存储语义不同，先固定行为样例再迁移 |
+| 真实模型和真实行情联调 | 本地浏览器回归验证了合成金融流程、持仓只读和合成行情 | 部署所有者提供隔离的真实配置。D1 的期权链缺失行为继续等待产品与量化规则确认 |
 
 ## 7. 完成标准与停止条件
 
