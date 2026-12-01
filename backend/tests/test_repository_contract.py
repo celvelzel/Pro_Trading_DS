@@ -69,6 +69,25 @@ class TestArchitecture:
 
         assert not problems, "\n".join(str(problem) for problem in problems)
 
+    def test_the_repository_has_no_runtime_import_cycle(self):
+        """No group of modules imports each other while the program runs."""
+        _modules, edges, _imports = build_graph(REPO_ROOT)
+
+        assert strongly_connected_groups(edges) == []
+
+    def test_a_type_only_import_is_not_a_runtime_edge(self):
+        """An import behind TYPE_CHECKING is never executed, so it cannot
+        make two modules depend on each other at runtime."""
+        from tools.architecture.module_graph import discover_modules, read_imports
+
+        modules = discover_modules(REPO_ROOT)
+        kinds = {
+            entry.target: entry.kind
+            for entry in read_imports(modules["agent.shared.runtime"])
+        }
+
+        assert kinds["agent.shared.dispatch"] == "type_only"
+
     def test_every_imported_package_is_declared(self):
         modules, _edges, imports = build_graph(REPO_ROOT)
         _problems, third_party = check_imports(modules, imports)

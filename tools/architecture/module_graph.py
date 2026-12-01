@@ -16,6 +16,12 @@ Two import roots exist in this repository and each one has a single name:
 quant directory or the repository root is added to the path. Those aliases
 load a second copy of the same file, so the graph records them as identity
 violations instead of resolving them.
+
+Every import is also marked as runtime or type only. An import behind a
+``TYPE_CHECKING`` guard is never executed, so it is kept for the checks that
+ask whether a module exists, but it does not become an edge of the runtime
+graph. A module that only mentions another module in its type annotations
+does not depend on it while the program runs.
 """
 
 from __future__ import annotations
@@ -54,6 +60,7 @@ class Import:
     source: str
     target: str
     line: int
+    kind: str = "runtime"
 
 
 def _dotted_name(relative_path: Path) -> str:
@@ -142,20 +149,50 @@ def read_imports(module: Module) -> list[Import]:
     source = module.path.read_text(encoding="utf-8")
     tree = ast.parse(source, filename=str(module.path))
 
+    type_only = _type_only_imports(tree)
     found: list[Import] = []
     for node in ast.walk(tree):
+        kind = "type_only" if id(node) in type_only else "runtime"
         if isinstance(node, ast.Import):
             for alias in node.names:
-                found.append(Import(module.name, alias.name, node.lineno))
+                found.append(Import(module.name, alias.name, node.lineno, kind))
         elif isinstance(node, ast.ImportFrom):
             if node.level:
                 target = _resolve_relative(module, node.level, node.module)
                 if target:
-                    found.append(Import(module.name, target, node.lineno))
+                    found.append(Import(module.name, target, node.lineno, kind))
                 continue
             if node.module:
-                found.append(Import(module.name, node.module, node.lineno))
+                found.append(Import(module.name, node.module, node.lineno, kind))
     return found
+
+
+def _type_only_imports(tree: ast.Module) -> set[int]:
+    """Return the ids of the imports that only a type checker ever sees.
+
+    An import behind a ``TYPE_CHECKING`` guard is never executed, so it
+    cannot make two modules depend on each other at runtime.
+    """
+
+    marked: set[int] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.If) or not _is_type_checking(node.test):
+            continue
+        for statement in node.body:
+            for child in ast.walk(statement):
+                if isinstance(child, (ast.Import, ast.ImportFrom)):
+                    marked.add(id(child))
+    return marked
+
+
+def _is_type_checking(test: ast.expr) -> bool:
+    """Tell whether a condition is the ``TYPE_CHECKING`` guard."""
+
+    if isinstance(test, ast.Name):
+        return test.id == "TYPE_CHECKING"
+    if isinstance(test, ast.Attribute):
+        return test.attr == "TYPE_CHECKING"
+    return False
 
 
 def _resolve_relative(module: Module, level: int, tail: str | None) -> str | None:
@@ -212,6 +249,8 @@ def build_graph(
     for module in modules.values():
         for entry in read_imports(module):
             imports.append(entry)
+            if entry.kind != "runtime":
+                continue
             resolved = resolve_import(entry.target, modules)
             if resolved is not None and resolved != module.name:
                 edges[module.name].add(resolved)

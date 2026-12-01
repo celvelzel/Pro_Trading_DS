@@ -2,9 +2,12 @@
 import hashlib
 import json
 import uuid
-from sqlalchemy import select
+
 from db.models.financial_mas import FinancialArtifact
+from sqlalchemy import select
+
 from .contracts import MarketInvestigationArtifact, PortfolioProposalArtifact
+from .rules import aware
 
 
 class ArtifactStore:
@@ -28,7 +31,6 @@ class ArtifactStore:
         return row
 
     def get(self, artifact_id: str, *, conversation_id: str, as_of=None, symbols: list[str] | None = None, schema_version=1):
-        from .dispatch import aware
         with self.sessions() as session:
             row = session.get(FinancialArtifact, artifact_id)
             if row is None or row.conversation_id != conversation_id:

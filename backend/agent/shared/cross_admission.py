@@ -1,12 +1,18 @@
 """Atomic cross-message admission; conversation lock precedes every run CAS."""
 import uuid
-from sqlalchemy import select, update
-from db.models.agent import AgentRun
-from db.models.financial_mas import FinancialRelation, FinancialArtifact
-from .contracts import (CrossMASEnvelope, RunBudget, MarketInvestigationRequest,
-                        MarketInvestigationArtifact, PortfolioProposalArtifact)
-from .dispatch import FinancialConflict, TERMINAL, aware
 
+from db.models.agent import AgentRun
+from db.models.financial_mas import FinancialArtifact, FinancialRelation
+from sqlalchemy import select, update
+
+from .contracts import (
+    CrossMASEnvelope,
+    MarketInvestigationArtifact,
+    MarketInvestigationRequest,
+    PortfolioProposalArtifact,
+    RunBudget,
+)
+from .rules import TERMINAL, FinancialConflict, aware
 
 REQUEST = 'MARKET_EVIDENCE_REQUEST'
 READY = 'MARKET_EVIDENCE_READY'

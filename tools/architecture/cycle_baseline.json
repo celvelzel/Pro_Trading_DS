@@ -1,15 +1,3 @@
 {
-  "cycles": [
-    {
-      "modules": [
-        "agent.shared.artifact_store",
-        "agent.shared.cross_admission",
-        "agent.shared.dispatch",
-        "agent.shared.runtime"
-      ],
-      "reason": "The four shared services call each other through the dispatch entry point. The cycle is a known B10 item: the plan is to move the pure admission and artefact rules behind a narrow interface so dispatch stops being imported back into the services it calls.",
-      "owner": "financial execution boundary (B10)",
-      "review": "B10 removes this group. Until then a new member, or a new edge inside the group, fails the check."
-    }
-  ]
+  "cycles": []
 }

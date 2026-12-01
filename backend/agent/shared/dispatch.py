@@ -1,50 +1,46 @@
 """Financial lifecycle and persistence authority using AgentRun CAS and fencing."""
 from __future__ import annotations
+
 import asyncio
 import hashlib
 import json
 import uuid
+from collections.abc import Callable
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
-from typing import Callable
+from datetime import timedelta
+
+from agent.schemas import ToolResultEnvelope
+from agent.tools.executor import ToolExecutor
+from agent.tools.registry import ToolRegistry
+from db.models.agent import AgentEvent, AgentRun, Conversation, ToolCall, ToolResult
+from db.models.financial_mas import (
+    FinancialArtifact,
+    FinancialInvocation,
+    FinancialRelation,
+    FinancialRun,
+)
 from pydantic import BaseModel
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
-from db.models.agent import AgentRun, AgentEvent, Conversation, ToolCall, ToolResult
-from db.models.financial_mas import FinancialRun, FinancialInvocation, FinancialArtifact, FinancialRelation
-from agent.tools.registry import ToolRegistry
-from agent.tools.executor import ToolExecutor
-from agent.schemas import ToolResultEnvelope
+
 from .contracts import *
-from .execution_authorization import (FinancialExecutionAuthorizationError, FinancialExecutionExpired,
-    origin, admitted_deadline, validate_legacy_queue)
-from .runtime import WorkflowRegistry, SpecialistInvoker, workflow_registry, financial_tool_registry
-
-TERMINAL = frozenset({'completed', 'failed', 'cancelled', 'expired'})
-
-
-def utcnow():
-    return datetime.now(timezone.utc)
-
-
-def aware(value):
-    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
-
-
-class FinancialConflict(RuntimeError):
-    status_code = 409
-
-
-class FinancialExecutionProfileError(ValueError):
-    """The injected assembly cannot execute this run's immutable provenance."""
-
-
-class BudgetExhausted(RuntimeError):
-    code = 'budget_exhausted'
-
-
-class RunInterrupted(FinancialConflict):
-    pass
+from .execution_authorization import (
+    FinancialExecutionAuthorizationError,
+    FinancialExecutionExpired,
+    admitted_deadline,
+    origin,
+    validate_legacy_queue,
+)
+from .rules import (
+    TERMINAL,
+    BudgetExhausted,
+    FinancialConflict,
+    FinancialExecutionProfileError,
+    RunInterrupted,
+    aware,
+    utcnow,
+)
+from .runtime import SpecialistInvoker, WorkflowRegistry, financial_tool_registry, workflow_registry
 
 
 class _NoClaim(Exception):
