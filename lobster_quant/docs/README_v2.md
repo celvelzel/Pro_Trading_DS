@@ -79,7 +79,7 @@ make check        # All quality checks
 The `src/compat.py` module provides a backward-compatible API:
 
 ```python
-from src.compat import legacy
+from lobster_quant.src.compat import legacy
 
 # Old-style API still works
 df = legacy.fetch_daily("AAPL")

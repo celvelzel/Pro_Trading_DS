@@ -35,7 +35,7 @@ test-fast: ## Run tests without verbose output
 	python -m pytest tests/ -q
 
 test-cov: ## Run tests with coverage report
-	python -m pytest tests/ --cov=src --cov-report=html --cov-report=term-missing
+	python -m pytest tests/ --cov=lobster_quant.src --cov-report=html --cov-report=term-missing
 
 test-slow: ## Run slow tests only
 	python -m pytest tests/ -m slow -v
@@ -102,13 +102,13 @@ clean-all: clean ## Clean everything including test cache
 # ============================================================
 
 cache-stats: ## Show cache statistics
-	python -c "from src.data.cache import DataCache; c = DataCache(); print(c.get_stats())"
+	PYTHONPATH=.. python -c "from lobster_quant.src.data.cache import DataCache; c = DataCache(); print(c.get_stats())"
 
 cache-clear: ## Clear data cache
-	python -c "from src.data.cache import DataCache; c = DataCache(); print(f'Cleared {c.clear()} items')"
+	PYTHONPATH=.. python -c "from lobster_quant.src.data.cache import DataCache; c = DataCache(); print(f'Cleared {c.clear()} items')"
 
 providers: ## List available data providers
-	python -c "from src.data.providers import DataProviderFactory; print(DataProviderFactory.get_available())"
+	PYTHONPATH=.. python -c "from lobster_quant.src.data.providers import DataProviderFactory; print(DataProviderFactory.get_available())"
 
 indicators: ## List available indicators
-	python -c "from src.analysis.indicators import IndicatorRegistry; print(IndicatorRegistry.list_indicators())"
+	PYTHONPATH=.. python -c "from lobster_quant.src.analysis.indicators import IndicatorRegistry; print(IndicatorRegistry.list_indicators())"

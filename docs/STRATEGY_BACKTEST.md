@@ -224,22 +224,15 @@ lobster-quant-web/src/
 
 ### Import Path Migration
 
-**旧路径 (已废弃)**:
+**旧路径 (已删除)**:
 ```python
 from src.core.portfolio_backtest import PortfolioBacktest
-from lobster_quant.src.core.portfolio_backtest import PortfolioBacktest
 ```
 
-**新路径 (推荐)**:
+**新路径**:
 ```python
-from src.analysis.backtest.portfolio import PortfolioBacktest
-from src.analysis.backtest import PortfolioBacktest
 from lobster_quant.src.analysis.backtest.portfolio import PortfolioBacktest
-```imulation components
-└── app/
-    ├── strategy/page.tsx            # Strategy management
-    ├── backtest/page.tsx            # Enhanced backtest
-    └── simulation/page.tsx          # Simulation dashboard
+from lobster_quant.src.analysis.backtest import PortfolioBacktest
 ```
 
 ## Usage Examples

@@ -41,6 +41,7 @@ dev = [
     "pytest-asyncio>=0.21",
     "pytest-cov>=4.0",
     "black>=23.0",
+    "hatchling>=1.20",
     "ruff>=0.1.0",
     "mypy>=1.5",
     "pre-commit>=3.0",
@@ -49,6 +50,18 @@ dev = [
 [project.urls]
 Homepage = "https://github.com/lobster-quant/lobster-quant"
 Repository = "https://github.com/lobster-quant/lobster-quant"
+
+[tool.hatch.build.targets.wheel]
+# The package lives in src/, but src is not its name: the modules are
+# imported as lobster_quant.src.<module>. Without this the build would put a
+# top level package called src on the path and the module would have a second
+# name.
+include = ["src/**"]
+sources = { "src" = "lobster_quant/src" }
+# An editable install has to offer the same name. The build backend cannot
+# rewrite a path prefix for a link, so the editable install points at the
+# directory that holds the package rather than at the package itself.
+dev-mode-dirs = [".."]
 
 [tool.black]
 line-length = 100
