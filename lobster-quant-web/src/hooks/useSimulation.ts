@@ -107,7 +107,7 @@ export const simulationKeys = {
 export function useSimulationTrades(strategyId: string) {
   return useQuery<SimulatedTrade[]>({
     queryKey: simulationKeys.trades(strategyId),
-    queryFn: () => api.get(`/api/simulation/simulation/trades?strategy_id=${strategyId}`),
+    queryFn: () => api.get(`/api/simulation/trades?strategy_id=${strategyId}`),
     enabled: !!strategyId,
     ...CACHE_TIMING.TRADES,
   })
@@ -120,7 +120,7 @@ export function useSimulationPerformance(strategyId: string, window: string = '1
   return useQuery<PerformanceMetrics>({
     queryKey: simulationKeys.performance(strategyId, window),
     queryFn: () =>
-      api.get(`/api/simulation/simulation/performance?strategy_id=${strategyId}&window=${window}`),
+      api.get(`/api/simulation/performance?strategy_id=${strategyId}&window=${window}`),
     enabled: !!strategyId,
     ...CACHE_TIMING.PERFORMANCE,
   })
@@ -174,7 +174,7 @@ export function useRunSimulation() {
 
   return useMutation<unknown, Error, RunSimulationParams>({
     mutationFn: (params) =>
-      api.post('/api/simulation/simulation/run', {
+      api.post('/api/simulation/run', {
         strategyId: params.strategyId,
         market: params.market,
       }),
@@ -197,7 +197,7 @@ export function useRunAllSimulations() {
 
   return useMutation<unknown, Error, RunAllSimulationsParams>({
     mutationFn: (params) =>
-      api.post('/api/simulation/simulation/run-all', { market: params.market }),
+      api.post('/api/simulation/run-all', { market: params.market }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: simulationKeys.all })
       toast.success('All simulations completed')
@@ -227,7 +227,7 @@ export function useAddFromAlert() {
 
   return useMutation<SimulatedTrade, Error, AddFromAlertParams>({
     mutationFn: (params) =>
-      api.post('/api/simulation/simulation/add-from-alert', {
+      api.post('/api/simulation/add-from-alert', {
         symbol: params.symbol,
         alert_id: params.alert_id,
         side: params.side ?? 'buy',
