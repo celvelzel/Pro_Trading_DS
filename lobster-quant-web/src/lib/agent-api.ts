@@ -1,4 +1,5 @@
 import { API_BASE_URL } from './constants'
+import { fetchJson, HttpError } from './http'
 import type { AgentApiError, AgentMemoryItem, AgentRunSnapshot } from './agent-types'
 
 export class AgentRequestError extends Error {
@@ -14,22 +15,21 @@ export class AgentRequestError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}/api/agent${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-  })
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({})) as Partial<AgentApiError> & { detail?: string; error?: AgentApiError }
-    const details = body.error ?? body
-    throw new AgentRequestError(response.status, {
-      code: details.code ?? `HTTP_${response.status}`,
-      message: details.message ?? body.detail ?? 'Agent request failed',
-      request_id: details.request_id,
-      retryable: details.retryable,
+  try {
+    return await fetchJson<T>(`${API_BASE_URL}/api/agent${path}`, init, {
+      fallbackMessage: () => 'Agent request failed',
     })
+  } catch (cause) {
+    if (cause instanceof HttpError) {
+      throw new AgentRequestError(cause.status, {
+        code: cause.payload.code,
+        message: cause.payload.message,
+        request_id: cause.payload.requestId,
+        retryable: cause.payload.retryable,
+      })
+    }
+    throw cause
   }
-  if (response.status === 204) return undefined as T
-  return response.json() as Promise<T>
 }
 
 export const agentApi = {

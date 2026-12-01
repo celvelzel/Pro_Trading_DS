@@ -187,6 +187,50 @@ describe('ApiClient integration', () => {
       })
     })
 
+    it('extracts the message from the unified error envelope', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        json: () =>
+          Promise.resolve({
+            error: {
+              code: 'DATA_UNAVAILABLE',
+              message: 'The provider is down',
+              detail: 'The provider is down',
+              source: 'yfinance',
+            },
+            detail: 'The provider is down',
+            request_id: 'abc-123',
+          }),
+      })
+
+      await expect(api.get('/scan')).rejects.toMatchObject({
+        detail: 'The provider is down',
+        status: 503,
+      })
+    })
+
+    it('extracts the detail of an envelope that only carries a detail', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        json: () =>
+          Promise.resolve({
+            error: {
+              code: 'DATA_UNAVAILABLE',
+              detail: 'The provider is down',
+              source: 'yfinance',
+              request_id: 'abc-123',
+            },
+          }),
+      })
+
+      await expect(api.get('/scan')).rejects.toMatchObject({
+        detail: 'The provider is down',
+        status: 503,
+      })
+    })
+
     it('falls back to status code message for 401', async () => {
       mockFetch.mockResolvedValueOnce({
         ok: false,

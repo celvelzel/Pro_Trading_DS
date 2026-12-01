@@ -1,5 +1,6 @@
 import { object, text, strings, statuses, validArtifact } from '@/types/financial-validation'
 import { API_BASE_URL } from './constants'
+import { fetchJson, HttpError } from './http'
 import type { FinancialCreation, FinancialRun, FinancialRunFilters, FinancialRunHistory, WorkflowType, AllocationConstraints, FinancialRequest, ConstraintDraft, LivePrepared } from '@/types/financial-api'
 import { parseRelations } from './financial-observatory'
 
@@ -44,10 +45,17 @@ export function parseFinancialRunHistory(value: unknown): FinancialRunHistory {
   return value as unknown as FinancialRunHistory
 }
 async function request(path: string, body?: unknown): Promise<unknown> {
-  const response = await fetch(`${API_BASE_URL}/api/financial${path}`, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) })
-  const value = await response.json().catch(() => ({}))
-  if (!response.ok) throw new FinancialRequestError(response.status, typeof value.detail === 'string' ? value.detail : value.error?.message ?? `请求失败 (${response.status})`)
-  return value
+  try {
+    return await fetchJson<unknown>(`${API_BASE_URL}/api/financial${path}`, { method: body ? 'POST' : 'GET', ...(body ? { body: JSON.stringify(body) } : {}) }, {
+      emptyAsObject: true,
+      fallbackMessage: (status) => `请求失败 (${status})`,
+    })
+  } catch (cause) {
+    if (cause instanceof HttpError) {
+      throw new FinancialRequestError(cause.status, cause.payload.message)
+    }
+    throw cause
+  }
 }
 export const defaultConstraints = (): AllocationConstraints => ({ max_weight_by_symbol: { MU: .25 }, min_cash_weight: .2, max_equity_weight: 1, max_sector_weight: {} })
 export function demoRequest(workflow: Exclude<WorkflowType, 'general'>, conversationId: string, mode: 'review' | 'auto', symbol = 'MU', key = crypto.randomUUID(), constraints = defaultConstraints()): FinancialRequest {

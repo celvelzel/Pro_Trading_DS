@@ -4,6 +4,7 @@
  */
 
 import { API_BASE_URL } from './constants'
+import { fetchJson, HttpError } from './http'
 import type { ApiError } from './types'
 
 // ============================================================================
@@ -35,118 +36,49 @@ class ApiClient {
   }
 
   /**
-   * Build a structured ApiError from a failed response.
-   * Attempts to parse the response body for a server-provided message,
-   * falling back to user-friendly messages for common status codes.
+   * Send a request and turn a failure into the ApiError the callers expect.
    */
-  private async buildError(response: Response): Promise<ApiError> {
-    let detail: string | undefined
-
-    // Try to extract a message from the response body
+  private async request<T>(path: string, init?: RequestInit): Promise<T> {
     try {
-      const body = await response.json()
-      if (typeof body === 'object' && body !== null) {
-        const raw =
-          (body as Record<string, unknown>).detail ??
-          (body as Record<string, unknown>).message ??
-          (body as Record<string, unknown>).error
-        if (typeof raw === 'string') {
-          detail = raw
-        }
+      return await fetchJson<T>(`${this.baseUrl}${path}`, init, {
+        fallbackMessage: (status, statusText) =>
+          STATUS_MESSAGES[status] ?? `API error: ${status} ${statusText}`,
+      })
+    } catch (cause) {
+      if (cause instanceof HttpError) {
+        const error: ApiError = { detail: cause.payload.message, status: cause.status }
+        throw error
       }
-    } catch {
-      // Response body is not JSON or empty — ignore
+      throw cause
     }
-
-    if (!detail) {
-      detail =
-        STATUS_MESSAGES[response.status] ??
-        `API error: ${response.status} ${response.statusText}`
-    }
-
-    return { detail, status: response.status }
   }
 
   /**
    * Make a GET request to the API.
    */
   async get<T>(path: string): Promise<T> {
-    const url = `${this.baseUrl}${path}`
-    
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    })
-
-    if (!response.ok) {
-      throw await this.buildError(response)
-    }
-
-    return response.json()
+    return this.request<T>(path, { method: 'GET' })
   }
 
   /**
    * Make a POST request to the API.
    */
   async post<T>(path: string, body: unknown): Promise<T> {
-    const url = `${this.baseUrl}${path}`
-    
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-    })
-
-    if (!response.ok) {
-      throw await this.buildError(response)
-    }
-
-    return response.json()
+    return this.request<T>(path, { method: 'POST', body: JSON.stringify(body) })
   }
 
   /**
    * Make a PUT request to the API.
    */
   async put<T>(path: string, body: unknown): Promise<T> {
-    const url = `${this.baseUrl}${path}`
-    
-    const response = await fetch(url, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-    })
-
-    if (!response.ok) {
-      throw await this.buildError(response)
-    }
-
-    return response.json()
+    return this.request<T>(path, { method: 'PUT', body: JSON.stringify(body) })
   }
 
   /**
    * Make a DELETE request to the API.
    */
   async delete<T>(path: string): Promise<T> {
-    const url = `${this.baseUrl}${path}`
-    
-    const response = await fetch(url, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    })
-
-    if (!response.ok) {
-      throw await this.buildError(response)
-    }
-
-    return response.json()
+    return this.request<T>(path, { method: 'DELETE' })
   }
 }
 
