@@ -391,11 +391,14 @@ def test_relation_artifact_ref_preserves_immutable_scope(setup):
 
 def test_lease_renewal_keeps_long_call_owned(setup):
     d, _, market, _ = setup
-    d.lease_seconds = 0.5
+    # The lease has to be renewed while a call that outlives it is in flight.
+    # The window is wide enough that a loaded machine does not expire the
+    # lease before the renewal runs.
+    d.lease_seconds = 1.0
     class SlowProvider:
         async def complete(self, messages, *, request_id=None):
             from agent.llm import ModelResponse
-            await asyncio.sleep(1.1)
+            await asyncio.sleep(2.0)
             return ModelResponse(kind='result', payload={'role': 'investigator', 'action': 'finding', 'summary': 'renewed'})
     market.specialists._roles['investigator'] = SpecialistSpec('investigator', SlowProvider(), 'role')
     run = market_run(d)

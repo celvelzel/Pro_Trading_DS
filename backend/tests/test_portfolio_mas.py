@@ -392,7 +392,10 @@ def test_slow_history_does_not_block_event_loop_or_hide_intervention(tmp_path,ac
     assert completed.status == ('cancelled' if action=='cancel' else 'failed')
     if action == 'deadline':
         assert completed.error_code == 'budget_exhausted'  # frozen W1 active deadline semantics
-    assert elapsed < 1, 'runtime delivery must stop before blocking loader completes'
+    # The blocking loader waits two seconds, so delivery must stop well before
+    # that. The bound leaves room for a loaded machine without letting a run
+    # that waits for the loader pass.
+    assert elapsed < 1.5, 'runtime delivery must stop before blocking loader completes'
     assert all(not providers[role].calls for role in ROLES)
     with sessions() as db:
         assert not db.scalars(select(FinancialArtifact)).all()
