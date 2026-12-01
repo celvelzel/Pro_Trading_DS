@@ -1,6 +1,6 @@
 # ADR-0006: One canonical module identity per source file
 
-- Status: Accepted; implemented at `5df4dc7`, enforced by `tools/architecture/check_architecture.py` and `backend/tests/test_repository_contract.py`.
+- Status: Accepted; implemented at `5df4dc7`, the distribution republished at `6c5e156`, enforced by `tools/architecture/check_architecture.py`, `backend/tests/test_repository_contract.py` and `tools/ci/check_packaged_names.py`.
 - Date: 2026-12-01
 - Scope: Python import identity of the repository. Does not change any HTTP, queue, database or file format contract.
 - Supersedes no accepted ADR. Additive to ADR-0001.
@@ -57,6 +57,13 @@ The check accepts one repair for each reported identity: import the canonical
 name. The quant package is republished so that an install exposes
 `lobster_quant` only.
 
+The distribution was republished at `6c5e156`. The build declares which files
+it ships, so the wheel holds the modules under `lobster_quant/src` and puts
+no top level package called `src` on the path. An editable install offers the
+same name. `tools/ci/check_packaged_names.py` builds the wheel, fails when a
+second top level name appears or a module is missing, and runs in the
+architecture job of the pipeline.
+
 ## Affected callers and migration
 
 The change was one commit, `5df4dc7`: 82 import statements and 81 mock patch
@@ -64,6 +71,10 @@ strings moved to the canonical names, `alembic.ini` gained
 `prepend_sys_path = . backend`, the Docker image stopped putting the quant
 directory on the path, and the development start script and README were
 updated to the same path set.
+
+The republication was one commit, `6c5e156`: the build configuration of the
+quant package, a check that inspects the wheel, the import names in the
+Makefile and in three documents, and the readme of the package.
 
 Reverting that commit restores the previous path set. No stored data changes
 format, so the old and the new layout read the same rows, files and queues.
