@@ -7,8 +7,8 @@ puts a top level package called ``src`` on the path, which takes a name that
 belongs to no project in particular and gives the same file a second
 identity.
 
-The check builds the wheel the way a release does and looks at what is inside
-it. Run it from anywhere::
+The check inspects both a wheel built from the checkout and one built from
+the source distribution. Run it from anywhere::
 
     python tools/ci/check_packaged_names.py
 
@@ -33,8 +33,22 @@ PUBLISHED_NAME = "lobster_quant"
 PACKAGE_PATH = f"{PUBLISHED_NAME}/src"
 
 
-def build_wheel(output_dir: Path) -> Path:
-    """Build the wheel of the quant package and return the file it wrote."""
+def build_sdist(output_dir: Path) -> Path:
+    """Build the source archive without fetching build dependencies."""
+
+    subprocess.run(
+        [sys.executable, "-m", "hatchling", "build", "-t", "sdist", "-d", str(output_dir)],
+        cwd=QUANT_ROOT,
+        check=True,
+    )
+    archives = list(output_dir.glob("*.tar.gz"))
+    if len(archives) != 1:
+        raise SystemExit(f"expected one source archive, found {archives}")
+    return archives[0]
+
+
+def build_wheel(source: Path, output_dir: Path) -> Path:
+    """Build a wheel from the checkout or a source archive."""
 
     command = [
         sys.executable,
@@ -46,7 +60,7 @@ def build_wheel(output_dir: Path) -> Path:
         "--disable-pip-version-check",
         "--wheel-dir",
         str(output_dir),
-        str(QUANT_ROOT),
+        str(source),
     ]
     completed = subprocess.run(command, capture_output=True, text=True, check=False)
 
@@ -122,8 +136,13 @@ def check(wheel: Path) -> list[str]:
 
 def main() -> int:
     with tempfile.TemporaryDirectory() as directory:
-        wheel = build_wheel(Path(directory))
-        problems = check(wheel)
+        output = Path(directory)
+        archive = build_sdist(output)
+        problems = [
+            f"{label}: {problem}"
+            for label, source in (("checkout", QUANT_ROOT), ("sdist", archive))
+            for problem in check(build_wheel(source, output / label))
+        ]
 
     if problems:
         for problem in problems:
@@ -132,7 +151,7 @@ def main() -> int:
         return 1
 
     print(
-        f"The wheel publishes only '{PUBLISHED_NAME}' and holds every module "
+        f"Both wheels publish only '{PUBLISHED_NAME}' and hold every module "
         f"of the package under '{PACKAGE_PATH}'."
     )
     return 0
