@@ -62,9 +62,9 @@ def run_backtest(
 
         session_factory = sync_session_factory
     if dispatcher is None:
-        from workers.compute_tasks import run_backtest_job
+        from services.compute_queue import enqueue_backtest_job
 
-        dispatcher = run_backtest_job.delay
+        dispatcher = enqueue_backtest_job
     from services.jobs import create_backtest_job
 
     inputs = {
