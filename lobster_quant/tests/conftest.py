@@ -10,8 +10,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-# Add project root to path so we can import from src.*
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+# Add the repository root to the path so the quant package is imported under
+# its one name, the same name the backend uses.
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
 # Set test environment
 os.environ.setdefault("DEBUG", "true")
@@ -106,7 +107,7 @@ def sample_ohlcv_df_with_indicators(sample_ohlcv_df):
 @pytest.fixture
 def mock_stock_data(sample_ohlcv_df):
     """Create a StockData instance with mock data."""
-    from src.data.models import StockData
+    from lobster_quant.src.data.models import StockData
 
     return StockData(
         symbol="MOCK", daily=sample_ohlcv_df, last_update=datetime.now(), source="mock"

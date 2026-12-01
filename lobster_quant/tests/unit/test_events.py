@@ -4,7 +4,7 @@ Tests for EventBus and Event system.
 
 from unittest.mock import MagicMock
 
-from src.core.events import Event, EventBus, EventType, event_bus
+from lobster_quant.src.core.events import Event, EventBus, EventType, event_bus
 
 
 class TestEventType:

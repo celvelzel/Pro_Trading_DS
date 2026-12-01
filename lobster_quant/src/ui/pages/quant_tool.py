@@ -16,8 +16,8 @@ from .quant_tool_indicators import (
     calc_put_call_ratio,
 )
 from ..theme import theme_manager
-from src.utils.logging import get_logger
-from src.utils.i18n import t
+from lobster_quant.src.utils.logging import get_logger
+from lobster_quant.src.utils.i18n import t
 
 logger = get_logger()
 

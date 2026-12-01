@@ -552,7 +552,7 @@ def test_router_preflight_expiry_before_atomic_claim(assembly, monkeypatch):
 @pytest.mark.parametrize('entry', ['run_agent', 'resume_agent_job'])
 @pytest.mark.parametrize('case', ['market', 'portfolio', 'combined', 'orphan', 'expired'])
 def test_router_targets_actual_worker_after_process_restart(tmp_path, entry, case):
-    from backend.tests.test_financial_bootstrap import process
+    from tests.test_financial_bootstrap import process
     process(f'''
         import json
         from pathlib import Path

@@ -8,7 +8,7 @@ import tempfile
 import pandas as pd
 import pytest
 
-from src.data.cache import DataCache
+from lobster_quant.src.data.cache import DataCache
 
 
 @pytest.fixture
@@ -75,7 +75,7 @@ class TestDataCache:
         cache.set("expired_key", "value", ttl=10)
 
         future_time = datetime.now() + timedelta(seconds=20)
-        with patch("src.data.cache.datetime") as mock_dt:
+        with patch("lobster_quant.src.data.cache.datetime") as mock_dt:
             mock_dt.now.return_value = future_time
             mock_dt.fromisoformat = datetime.fromisoformat
             removed = cache.cleanup_expired()
@@ -171,7 +171,7 @@ class TestDataCacheAutoCleanup:
         cache.set("expired", "val", ttl=0)
 
         future_time = datetime.now() + timedelta(seconds=10)
-        with patch("src.data.cache.datetime") as mock_dt:
+        with patch("lobster_quant.src.data.cache.datetime") as mock_dt:
             mock_dt.now.return_value = future_time
             mock_dt.fromisoformat = datetime.fromisoformat
 

@@ -22,7 +22,7 @@ class BacktestStore:
 
     def _get_backtest_result_class(self):
         """Lazy import to avoid triggering broken data/__init__.py."""
-        from src.data.models import BacktestResult
+        from lobster_quant.src.data.models import BacktestResult
 
         return BacktestResult
 

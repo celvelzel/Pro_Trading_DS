@@ -6,15 +6,15 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.core.scheduler import SimulationScheduler
+from lobster_quant.src.core.scheduler import SimulationScheduler
 
 
 @pytest.fixture
 def mock_scheduler():
     """Create a SimulationScheduler with mocked dependencies."""
     with (
-        patch("src.core.scheduler.TradeSimulator") as mock_simulator,
-        patch("src.core.scheduler.StrategyManager") as mock_manager,
+        patch("lobster_quant.src.core.scheduler.TradeSimulator") as mock_simulator,
+        patch("lobster_quant.src.core.scheduler.StrategyManager") as mock_manager,
     ):
 
         scheduler = SimulationScheduler(data_dir="test_data")

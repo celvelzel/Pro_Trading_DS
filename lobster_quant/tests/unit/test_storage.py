@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from src.data.models import (
+from lobster_quant.src.data.models import (
     BacktestResult,
     DailySnapshot,
     SimulatedTrade,
@@ -18,10 +18,10 @@ from src.data.models import (
     StrategyParams,
     Watchlist,
 )
-from src.storage import BacktestStore, SimulationStore, StrategyStore
-from src.storage.json_io import read_json, write_json
-from src.storage.portfolio_store import PortfolioStore
-from src.storage.watchlist_store import WatchlistStore
+from lobster_quant.src.storage import BacktestStore, SimulationStore, StrategyStore
+from lobster_quant.src.storage.json_io import read_json, write_json
+from lobster_quant.src.storage.portfolio_store import PortfolioStore
+from lobster_quant.src.storage.watchlist_store import WatchlistStore
 
 
 @pytest.fixture

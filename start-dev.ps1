@@ -112,7 +112,7 @@ Write-Color "  Launching Backend  → http://localhost:8001 (FastAPI)" Yellow
 
 $backendScript = @"
 Set-Location '$rootDir\backend'
-`$env:PYTHONPATH = '$rootDir;$rootDir\lobster_quant'
+`$env:PYTHONPATH = '$rootDir;$rootDir\backend'
 python -m uvicorn main:app --host 127.0.0.1 --port 8001 --reload
 "@
 

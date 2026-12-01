@@ -10,7 +10,7 @@ from sqlalchemy.dialects import postgresql
 from db.models import AgentRun, AgentEvent, FinancialRun, FinancialArtifact, Conversation
 from db.models.financial_mas import FinancialRelation
 from agent.shared import *
-from backend.tests.test_financial_runtime import setup, NOW
+from tests.test_financial_runtime import setup, NOW
 
 
 def pair(d, *, budget=None):

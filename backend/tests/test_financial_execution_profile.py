@@ -12,7 +12,7 @@ from sqlalchemy import select, event
 from db.base import Base
 from db.models import FinancialRun, AgentRun
 from agent.shared import *
-from backend.tests.test_financial_runtime import setup, NOW
+from tests.test_financial_runtime import setup, NOW
 
 
 def assembly(d, profile):
@@ -220,7 +220,7 @@ import asyncio, json, sys
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from agent.shared import *
-from backend.tests.test_financial_runtime import FakeDriver
+from tests.test_financial_runtime import FakeDriver
 registry = WorkflowRegistry()
 market = FakeDriver('market_investigation')
 registry.register(market)

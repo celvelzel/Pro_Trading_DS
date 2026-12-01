@@ -12,9 +12,9 @@ from db.base import Base
 from db.models import AgentRun, AgentEvent, FinancialRun, FinancialInvocation, FinancialArtifact, Conversation
 from db.models.financial_mas import FinancialRelation
 from agent.shared import *
-from backend.tests.test_financial_runtime import setup, NOW, FakeDriver
-from backend.tests.test_financial_execution_profile import database, calls
-from backend.tests.test_cross_admission import message, admit
+from tests.test_financial_runtime import setup, NOW, FakeDriver
+from tests.test_financial_execution_profile import database, calls
+from tests.test_cross_admission import message, admit
 
 INDEPENDENT = FinancialExecutionAuthorization(purpose='independent')
 

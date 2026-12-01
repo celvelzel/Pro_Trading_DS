@@ -7,8 +7,8 @@ from datetime import date
 import pandas as pd
 import pytest
 
-from src.utils.exceptions import ValidationError
-from src.utils.validators import (
+from lobster_quant.src.utils.exceptions import ValidationError
+from lobster_quant.src.utils.validators import (
     validate_dataframe_columns,
     validate_date_range,
     validate_symbol,

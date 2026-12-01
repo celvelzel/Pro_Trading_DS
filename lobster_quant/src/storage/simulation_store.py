@@ -25,7 +25,7 @@ class SimulationStore:
 
     def _get_model_classes(self):
         """Lazy import to avoid triggering broken data/__init__.py."""
-        from src.data.models import DailySnapshot, SimulatedTrade
+        from lobster_quant.src.data.models import DailySnapshot, SimulatedTrade
 
         return SimulatedTrade, DailySnapshot
 

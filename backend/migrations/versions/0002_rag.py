@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from alembic import op
 
-from backend.db.models.rag import CitationSnapshot, Document, DocumentChunk, DocumentVersion, IngestionJob
+from db.models.rag import CitationSnapshot, Document, DocumentChunk, DocumentVersion, IngestionJob
 
 revision = "0002_rag"
 down_revision = "0001_agent_platform"

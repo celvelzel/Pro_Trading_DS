@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import pytest
 
-from src.data.circuit_breaker import CircuitBreaker, CircuitBreakerConfig, CircuitState
+from lobster_quant.src.data.circuit_breaker import CircuitBreaker, CircuitBreakerConfig, CircuitState
 
 # Fixed base time for deterministic tests
 BASE_TIME = datetime(2025, 1, 1, 12, 0, 0)
@@ -84,7 +84,7 @@ class TestOpenToHalfOpenTransition:
 
     def test_stays_open_before_timeout(self, cb_3_threshold):
         """State remains OPEN when recovery timeout has not elapsed."""
-        with patch("src.data.circuit_breaker.datetime") as mock_dt:
+        with patch("lobster_quant.src.data.circuit_breaker.datetime") as mock_dt:
             mock_dt.now.return_value = BASE_TIME
             for _ in range(3):
                 cb_3_threshold.record_failure()
@@ -96,7 +96,7 @@ class TestOpenToHalfOpenTransition:
 
     def test_transitions_to_half_open_after_timeout(self, cb_3_threshold):
         """State transitions to HALF_OPEN after recovery timeout."""
-        with patch("src.data.circuit_breaker.datetime") as mock_dt:
+        with patch("lobster_quant.src.data.circuit_breaker.datetime") as mock_dt:
             mock_dt.now.return_value = BASE_TIME
             for _ in range(3):
                 cb_3_threshold.record_failure()
@@ -108,7 +108,7 @@ class TestOpenToHalfOpenTransition:
 
     def test_half_open_is_available_within_limit(self, cb_3_threshold):
         """HALF_OPEN state allows requests within half_open_max_calls."""
-        with patch("src.data.circuit_breaker.datetime") as mock_dt:
+        with patch("lobster_quant.src.data.circuit_breaker.datetime") as mock_dt:
             mock_dt.now.return_value = BASE_TIME
             for _ in range(3):
                 cb_3_threshold.record_failure()
@@ -119,7 +119,7 @@ class TestOpenToHalfOpenTransition:
 
     def test_exact_timeout_boundary(self, cb_3_threshold):
         """Exactly at timeout boundary should transition."""
-        with patch("src.data.circuit_breaker.datetime") as mock_dt:
+        with patch("lobster_quant.src.data.circuit_breaker.datetime") as mock_dt:
             mock_dt.now.return_value = BASE_TIME
             for _ in range(3):
                 cb_3_threshold.record_failure()
@@ -134,7 +134,7 @@ class TestHalfOpenToClosedTransition:
 
     def test_success_closes_circuit(self, cb_1_threshold):
         """Recording success in HALF_OPEN transitions to CLOSED."""
-        with patch("src.data.circuit_breaker.datetime") as mock_dt:
+        with patch("lobster_quant.src.data.circuit_breaker.datetime") as mock_dt:
             mock_dt.now.return_value = BASE_TIME
             cb_1_threshold.record_failure()
             assert cb_1_threshold._state == CircuitState.OPEN
@@ -148,7 +148,7 @@ class TestHalfOpenToClosedTransition:
 
     def test_success_resets_failure_count(self, cb_1_threshold):
         """Success in HALF_OPEN resets failure count."""
-        with patch("src.data.circuit_breaker.datetime") as mock_dt:
+        with patch("lobster_quant.src.data.circuit_breaker.datetime") as mock_dt:
             mock_dt.now.return_value = BASE_TIME
             cb_1_threshold.record_failure()
 
@@ -160,7 +160,7 @@ class TestHalfOpenToClosedTransition:
 
     def test_success_increments_success_count(self, cb_1_threshold):
         """Success in HALF_OPEN increments success count."""
-        with patch("src.data.circuit_breaker.datetime") as mock_dt:
+        with patch("lobster_quant.src.data.circuit_breaker.datetime") as mock_dt:
             mock_dt.now.return_value = BASE_TIME
             cb_1_threshold.record_failure()
 
@@ -176,7 +176,7 @@ class TestHalfOpenToOpenTransition:
 
     def test_failure_reopens_circuit(self, cb_1_threshold):
         """Recording failure in HALF_OPEN transitions back to OPEN."""
-        with patch("src.data.circuit_breaker.datetime") as mock_dt:
+        with patch("lobster_quant.src.data.circuit_breaker.datetime") as mock_dt:
             mock_dt.now.return_value = BASE_TIME
             cb_1_threshold.record_failure()
 
@@ -204,7 +204,7 @@ class TestManualReset:
 
     def test_reset_from_half_open(self, cb_1_threshold):
         """Manual reset from HALF_OPEN returns to CLOSED."""
-        with patch("src.data.circuit_breaker.datetime") as mock_dt:
+        with patch("lobster_quant.src.data.circuit_breaker.datetime") as mock_dt:
             mock_dt.now.return_value = BASE_TIME
             cb_1_threshold.record_failure()
 
@@ -282,7 +282,7 @@ class TestEdgeCases:
 
     def test_multiple_cycles(self, cb_1_threshold):
         """Test circuit breaker survives multiple open/close cycles."""
-        with patch("src.data.circuit_breaker.datetime") as mock_dt:
+        with patch("lobster_quant.src.data.circuit_breaker.datetime") as mock_dt:
             # Cycle 1: open and recover
             mock_dt.now.return_value = BASE_TIME
             cb_1_threshold.record_failure()

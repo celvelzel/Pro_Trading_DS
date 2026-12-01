@@ -15,8 +15,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.core.risk_engine import RiskEngine, get_risk_engine
-from src.data.models import OFFStatus
+from lobster_quant.src.core.risk_engine import RiskEngine, get_risk_engine
+from lobster_quant.src.data.models import OFFStatus
 
 
 # ---------------------------------------------------------------------------

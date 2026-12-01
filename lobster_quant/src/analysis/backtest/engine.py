@@ -248,7 +248,7 @@ class BacktestEngine:
             self.commission = strategy.params.commissionPct
 
             # Generate score series using scoring engine
-            from src.core.signal_engine import get_signal_engine
+            from lobster_quant.src.core.signal_engine import get_signal_engine
 
             signal_engine = get_signal_engine()
 

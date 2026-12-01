@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import pytest
 
-from src.data.models import (
+from lobster_quant.src.data.models import (
     DailySnapshot,
     SignalResult,
     SimulatedTrade,
@@ -111,14 +111,14 @@ def active_trade():
 @pytest.fixture
 def trade_simulator(tmp_path):
     """Create a TradeSimulator with mocked dependencies."""
-    from src.core.trade_simulator import TradeSimulator
+    from lobster_quant.src.core.trade_simulator import TradeSimulator
 
     with (
-        patch("src.core.trade_simulator.get_data_engine") as _mock_data,
-        patch("src.core.trade_simulator.get_indicator_engine") as _mock_indicator,
-        patch("src.core.trade_simulator.get_signal_engine") as _mock_signal_engine,
-        patch("src.core.trade_simulator.SimulationStore") as _mock_store_cls,
-        patch("src.core.trade_simulator.StrategyManager") as _mock_manager_cls,
+        patch("lobster_quant.src.core.trade_simulator.get_data_engine") as _mock_data,
+        patch("lobster_quant.src.core.trade_simulator.get_indicator_engine") as _mock_indicator,
+        patch("lobster_quant.src.core.trade_simulator.get_signal_engine") as _mock_signal_engine,
+        patch("lobster_quant.src.core.trade_simulator.SimulationStore") as _mock_store_cls,
+        patch("lobster_quant.src.core.trade_simulator.StrategyManager") as _mock_manager_cls,
     ):
         sim = TradeSimulator(data_dir=str(tmp_path))
         yield sim
@@ -975,14 +975,14 @@ class TestInit:
 
     def test_initializes_all_engines(self, tmp_path):
         """Should initialize data_engine, indicator_engine, signal_engine, store, strategy_manager."""
-        from src.core.trade_simulator import TradeSimulator
+        from lobster_quant.src.core.trade_simulator import TradeSimulator
 
         with (
-            patch("src.core.trade_simulator.get_data_engine") as mock_data,
-            patch("src.core.trade_simulator.get_indicator_engine") as mock_indicator,
-            patch("src.core.trade_simulator.get_signal_engine") as mock_signal_engine,
-            patch("src.core.trade_simulator.SimulationStore") as mock_store_cls,
-            patch("src.core.trade_simulator.StrategyManager") as mock_manager_cls,
+            patch("lobster_quant.src.core.trade_simulator.get_data_engine") as mock_data,
+            patch("lobster_quant.src.core.trade_simulator.get_indicator_engine") as mock_indicator,
+            patch("lobster_quant.src.core.trade_simulator.get_signal_engine") as mock_signal_engine,
+            patch("lobster_quant.src.core.trade_simulator.SimulationStore") as mock_store_cls,
+            patch("lobster_quant.src.core.trade_simulator.StrategyManager") as mock_manager_cls,
         ):
             sim = TradeSimulator(data_dir=str(tmp_path))
 

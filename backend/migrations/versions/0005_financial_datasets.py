@@ -1,7 +1,7 @@
 """Persist captured live financial inputs without modifying portfolio storage."""
 from alembic import op
-from backend.db.base import Base
-from backend.db.models import financial_mas  # noqa: F401
+from db.base import Base
+from db.models import financial_mas  # noqa: F401
 
 revision = '0005_financial_datasets'
 down_revision = '0004_financial_mas'

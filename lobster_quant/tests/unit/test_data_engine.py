@@ -6,13 +6,13 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.core.data_engine import DataEngine, get_data_engine, reset_data_engine
-from src.data.models import StockData
+from lobster_quant.src.core.data_engine import DataEngine, get_data_engine, reset_data_engine
+from lobster_quant.src.data.models import StockData
 
 
 @pytest.fixture
 def mock_engine():
-    with patch("src.core.data_engine.get_settings") as mock_settings:
+    with patch("lobster_quant.src.core.data_engine.get_settings") as mock_settings:
         mock_settings.return_value = MagicMock(
             enable_us_stock=True,
             enable_hk_stock=False,

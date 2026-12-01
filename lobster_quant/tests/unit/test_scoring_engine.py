@@ -15,8 +15,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.core.scoring_engine import ScoringEngine, get_scoring_engine
-from src.utils.exceptions import ScoringError
+from lobster_quant.src.core.scoring_engine import ScoringEngine, get_scoring_engine
+from lobster_quant.src.utils.exceptions import ScoringError
 
 # ---------------------------------------------------------------------------
 # Fixtures

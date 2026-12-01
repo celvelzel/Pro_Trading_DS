@@ -19,20 +19,20 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.analysis.indicators import IndicatorRegistry, normalize_series, rolling_slope
-from src.analysis.indicators.base import Indicator, IndicatorResult
-from src.analysis.indicators.momentum import MomentumScoreIndicator, ROCIndicator, RSIIndicator
-from src.analysis.indicators.trend import (
+from lobster_quant.src.analysis.indicators import IndicatorRegistry, normalize_series, rolling_slope
+from lobster_quant.src.analysis.indicators.base import Indicator, IndicatorResult
+from lobster_quant.src.analysis.indicators.momentum import MomentumScoreIndicator, ROCIndicator, RSIIndicator
+from lobster_quant.src.analysis.indicators.trend import (
     EMAIndicator,
     MABullishIndicator,
     MACDIndicator,
     SlopeIndicator,
     SMAIndicator,
 )
-from src.analysis.indicators.volatility import ATRIndicator, BollingerBandsIndicator, GapIndicator
-from src.analysis.indicators.volume import OBVIndicator, VolumeRatioIndicator, VolumeTrendIndicator
-from src.core.indicator_engine import IndicatorEngine
-from src.utils.exceptions import IndicatorError
+from lobster_quant.src.analysis.indicators.volatility import ATRIndicator, BollingerBandsIndicator, GapIndicator
+from lobster_quant.src.analysis.indicators.volume import OBVIndicator, VolumeRatioIndicator, VolumeTrendIndicator
+from lobster_quant.src.core.indicator_engine import IndicatorEngine
+from lobster_quant.src.utils.exceptions import IndicatorError
 
 # ============================================================
 # Fixtures

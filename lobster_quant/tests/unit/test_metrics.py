@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.analysis.backtest.metrics import (
+from lobster_quant.src.analysis.backtest.metrics import (
     calculate_max_drawdown,
     calculate_monthly_returns,
     calculate_period_win_rate,
@@ -19,7 +19,7 @@ from src.analysis.backtest.metrics import (
     calculate_win_rate,
     calculate_yearly_returns,
 )
-from src.data.models import Trade
+from lobster_quant.src.data.models import Trade
 
 # ---------------------------------------------------------------------------
 # Helpers

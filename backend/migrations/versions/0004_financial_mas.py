@@ -1,7 +1,7 @@
 """Add isolated financial run, invocation, artifact and relationship tables."""
 from alembic import op
-from backend.db.base import Base
-from backend.db.models import financial_mas  # noqa: F401
+from db.base import Base
+from db.models import financial_mas  # noqa: F401
 
 revision = '0004_financial_mas'
 down_revision = '0003_runtime_hardening'

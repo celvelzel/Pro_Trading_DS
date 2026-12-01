@@ -9,23 +9,23 @@ import sys
 import pandas as pd
 import pytest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
-from src.analysis.backtest import BacktestEngine
-from src.analysis.signals import SignalGenerator
-from src.compat import LegacyAdapter
-from src.core.data_engine import DataEngine
-from src.core.indicator_engine import get_indicator_engine
-from src.core.risk_engine import RiskEngine
-from src.data.models import SignalResult, StockData
-from src.data.providers.mock_provider import MockProvider
+from lobster_quant.src.analysis.backtest import BacktestEngine
+from lobster_quant.src.analysis.signals import SignalGenerator
+from lobster_quant.src.compat import LegacyAdapter
+from lobster_quant.src.core.data_engine import DataEngine
+from lobster_quant.src.core.indicator_engine import get_indicator_engine
+from lobster_quant.src.core.risk_engine import RiskEngine
+from lobster_quant.src.data.models import SignalResult, StockData
+from lobster_quant.src.data.providers.mock_provider import MockProvider
 
 
 @pytest.fixture
 def mock_engine(tmp_path):
     """Create a data engine with mock provider."""
-    from src.data.cache import DataCache
-    from src.data.provider_pool import FallbackChain
+    from lobster_quant.src.data.cache import DataCache
+    from lobster_quant.src.data.provider_pool import FallbackChain
 
     # Create engine without initializing default providers
     engine = DataEngine.__new__(DataEngine)
@@ -156,8 +156,8 @@ class TestLegacyAdapter:
 
     def _create_engine_with_mock(self, tmp_path, trend=0.001, volatility=0.02, seed=42):
         """Helper to create a DataEngine with mock provider."""
-        from src.data.cache import DataCache
-        from src.data.provider_pool import FallbackChain
+        from lobster_quant.src.data.cache import DataCache
+        from lobster_quant.src.data.provider_pool import FallbackChain
 
         engine = DataEngine.__new__(DataEngine)
         engine.settings = None
@@ -226,7 +226,7 @@ class TestDataProviderFactory:
     """Test data provider factory."""
 
     def test_mock_provider(self):
-        from src.data.providers import DataProviderFactory, MockProvider
+        from lobster_quant.src.data.providers import DataProviderFactory, MockProvider
 
         provider = DataProviderFactory.create("mock", seed=42)
         assert isinstance(provider, MockProvider)
@@ -236,7 +236,7 @@ class TestDataProviderFactory:
         assert len(df) > 200
 
     def test_factory_available(self):
-        from src.data.providers import DataProviderFactory
+        from lobster_quant.src.data.providers import DataProviderFactory
 
         available = DataProviderFactory.get_available()
         assert "yfinance" in available
@@ -244,7 +244,7 @@ class TestDataProviderFactory:
         assert "mock" in available
 
     def test_factory_unknown(self):
-        from src.data.providers import DataProviderFactory
+        from lobster_quant.src.data.providers import DataProviderFactory
 
         with pytest.raises(ValueError):
             DataProviderFactory.create("unknown_provider")
@@ -254,7 +254,7 @@ class TestCacheIntegration:
     """Test cache system integration."""
 
     def test_cache_roundtrip(self):
-        from src.data.cache import DataCache
+        from lobster_quant.src.data.cache import DataCache
 
         cache = DataCache(cache_dir="./test_cache", default_ttl=300)
 
@@ -269,7 +269,7 @@ class TestCacheIntegration:
         cache.clear()
 
     def test_cache_dataframe(self):
-        from src.data.cache import DataCache
+        from lobster_quant.src.data.cache import DataCache
 
         cache = DataCache(cache_dir="./test_cache", default_ttl=300)
 
@@ -285,7 +285,7 @@ class TestCacheIntegration:
         cache.clear()
 
     def test_cache_expiry(self):
-        from src.data.cache import DataCache
+        from lobster_quant.src.data.cache import DataCache
 
         cache = DataCache(cache_dir="./test_cache", default_ttl=0)  # Immediate expiry
 
@@ -302,7 +302,7 @@ class TestCacheIntegration:
         cache.clear()
 
     def test_cache_stats(self):
-        from src.data.cache import DataCache
+        from lobster_quant.src.data.cache import DataCache
 
         cache = DataCache(cache_dir="./test_cache")
         cache.set("stat_key", "value")

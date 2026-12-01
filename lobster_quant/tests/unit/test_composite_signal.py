@@ -6,11 +6,11 @@ from datetime import datetime
 
 import pytest
 
-from src.analysis.signals.composite_signal import (
+from lobster_quant.src.analysis.signals.composite_signal import (
     CompositeSignalGenerator,
     CompositeSignalResult,
 )
-from src.data.models import SignalResult, StockData
+from lobster_quant.src.data.models import SignalResult, StockData
 
 
 @pytest.fixture

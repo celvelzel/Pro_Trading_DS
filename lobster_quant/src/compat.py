@@ -24,7 +24,7 @@ class LegacyAdapter:
     """Adapter providing backward-compatible API for old code.
 
     Usage:
-        from src.compat import legacy
+        from lobster_quant.src.compat import legacy
 
         # Old API: fetch data
         df = legacy.fetch_daily("AAPL")

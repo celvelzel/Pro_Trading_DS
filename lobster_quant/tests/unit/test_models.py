@@ -6,7 +6,7 @@ from datetime import datetime
 
 import pandas as pd
 
-from src.data.models import (
+from lobster_quant.src.data.models import (
     OHLCV,
     BacktestResult,
     MarketSnapshot,

@@ -9,8 +9,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.analysis.backtest import BacktestEngine
-from src.data.models import BacktestMetrics, BacktestResult, Strategy, StrategyParams, Trade
+from lobster_quant.src.analysis.backtest import BacktestEngine
+from lobster_quant.src.data.models import BacktestMetrics, BacktestResult, Strategy, StrategyParams, Trade
 
 
 @pytest.fixture
@@ -174,7 +174,7 @@ class TestBacktestEngine:
 class TestRunWithStrategy:
     """Tests for run_with_strategy method."""
 
-    @patch("src.core.signal_engine.get_signal_engine")
+    @patch("lobster_quant.src.core.signal_engine.get_signal_engine")
     def test_run_with_strategy_basic(self, mock_get_signal, sample_backtest_data, sample_strategy):
         """Test basic run_with_strategy execution."""
         # Mock the signal engine and scoring engine
@@ -194,7 +194,7 @@ class TestRunWithStrategy:
         assert result.metrics is not None
         assert isinstance(result.metrics, BacktestMetrics)
 
-    @patch("src.core.signal_engine.get_signal_engine")
+    @patch("lobster_quant.src.core.signal_engine.get_signal_engine")
     def test_run_with_strategy_applies_params(
         self, mock_get_signal, sample_backtest_data, sample_strategy
     ):
@@ -221,7 +221,7 @@ class TestRunWithStrategy:
         assert engine.slippage == original_slippage
         assert engine.commission == original_commission
 
-    @patch("src.core.signal_engine.get_signal_engine")
+    @patch("lobster_quant.src.core.signal_engine.get_signal_engine")
     def test_run_with_strategy_restores_on_error(
         self, mock_get_signal, sample_backtest_data, sample_strategy
     ):
@@ -243,7 +243,7 @@ class TestRunWithStrategy:
         assert engine.holding_days == original_holding
         assert engine.min_score == original_min_score
 
-    @patch("src.core.signal_engine.get_signal_engine")
+    @patch("lobster_quant.src.core.signal_engine.get_signal_engine")
     def test_run_with_strategy_generates_scores(
         self, mock_get_signal, sample_backtest_data, sample_strategy
     ):

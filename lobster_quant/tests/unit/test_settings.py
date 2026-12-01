@@ -4,7 +4,7 @@ Tests for Settings configuration.
 
 import pytest
 
-from src.config.scoring import (
+from lobster_quant.src.config.scoring import (
     DEFAULT_SCORING_WEIGHTS,
     SCORING_WEIGHT_SUM_EPSILON,
     SCORING_WEIGHT_SUM_TOLERANCE,
@@ -12,8 +12,8 @@ from src.config.scoring import (
     scoring_weight_sum_error,
     validate_scoring_weight_sum,
 )
-from src.config.settings import Settings, get_settings, reload_settings
-from src.config.validation import validate_market_config, validate_settings, validate_weight_sum
+from lobster_quant.src.config.settings import Settings, get_settings, reload_settings
+from lobster_quant.src.config.validation import validate_market_config, validate_settings, validate_weight_sum
 
 
 class TestSettings:

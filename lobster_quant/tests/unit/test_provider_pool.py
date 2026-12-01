@@ -7,8 +7,8 @@ from unittest.mock import MagicMock, PropertyMock
 
 import pytest
 
-from src.data.circuit_breaker import CircuitState
-from src.data.provider_pool import FallbackChain
+from lobster_quant.src.data.circuit_breaker import CircuitState
+from lobster_quant.src.data.provider_pool import FallbackChain
 
 
 class TestFallbackChain:
@@ -283,6 +283,6 @@ class TestFallbackChain:
 
     def test_provider_pool_alias(self):
         """ProviderPool should be an alias for FallbackChain."""
-        from src.data.provider_pool import ProviderPool
+        from lobster_quant.src.data.provider_pool import ProviderPool
 
         assert ProviderPool is FallbackChain

@@ -17,9 +17,9 @@ from datetime import datetime
 
 import pytest
 
-from src.core.strategy_manager import StrategyManager
-from src.data.models import Strategy, StrategyParams
-from src.storage.strategy_store import StrategyStore
+from lobster_quant.src.core.strategy_manager import StrategyManager
+from lobster_quant.src.data.models import Strategy, StrategyParams
+from lobster_quant.src.storage.strategy_store import StrategyStore
 
 # ---------------------------------------------------------------------------
 # Fixtures

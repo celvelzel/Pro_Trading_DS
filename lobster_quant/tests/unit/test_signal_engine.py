@@ -16,8 +16,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.core.signal_engine import SignalEngine, get_signal_engine
-from src.data.models import SignalResult, StockData
+from lobster_quant.src.core.signal_engine import SignalEngine, get_signal_engine
+from lobster_quant.src.data.models import SignalResult, StockData
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -169,10 +169,10 @@ def mock_scoring_engine():
 def signal_engine(mock_indicator_engine, mock_scoring_engine):
     """SignalEngine with mocked IndicatorEngine and ScoringEngine."""
     with patch(
-        "src.core.signal_engine.get_indicator_engine",
+        "lobster_quant.src.core.signal_engine.get_indicator_engine",
         return_value=mock_indicator_engine,
     ), patch(
-        "src.core.signal_engine.get_scoring_engine",
+        "lobster_quant.src.core.signal_engine.get_scoring_engine",
         return_value=mock_scoring_engine,
     ):
         engine = SignalEngine()
@@ -400,7 +400,7 @@ class TestGetSignalEngine:
     def test_returns_signal_engine_instance(self):
         """get_signal_engine() must return a SignalEngine."""
         # Reset singleton to avoid cross-test pollution
-        import src.core.signal_engine as mod
+        import lobster_quant.src.core.signal_engine as mod
         original = mod._signal_engine
         mod._signal_engine = None
         try:
@@ -411,7 +411,7 @@ class TestGetSignalEngine:
 
     def test_singleton_returns_same_object(self):
         """Two calls must return the exact same object (identity check)."""
-        import src.core.signal_engine as mod
+        import lobster_quant.src.core.signal_engine as mod
         original = mod._signal_engine
         mod._signal_engine = None
         try:
@@ -423,7 +423,7 @@ class TestGetSignalEngine:
 
     def test_singleton_has_expected_attributes(self):
         """Singleton must have indicator_engine, scoring_engine, signal_generator."""
-        import src.core.signal_engine as mod
+        import lobster_quant.src.core.signal_engine as mod
         original = mod._signal_engine
         mod._signal_engine = None
         try:
@@ -658,7 +658,7 @@ class TestScoreToProbabilityMapping:
 
     def test_short_data_returns_50(self):
         """Data with < 50 rows should return probability 50.0."""
-        from src.analysis.signals.lobster_signal import SignalGenerator
+        from lobster_quant.src.analysis.signals.lobster_signal import SignalGenerator
         gen = SignalGenerator()
         df = _make_indicator_df(n=30)
         prob = gen.calculate_probability_up(df)
@@ -666,7 +666,7 @@ class TestScoreToProbabilityMapping:
 
     def test_probability_range_for_real_data(self):
         """For real indicator data, probability must be in [20, 90]."""
-        from src.analysis.signals.lobster_signal import SignalGenerator
+        from lobster_quant.src.analysis.signals.lobster_signal import SignalGenerator
         gen = SignalGenerator()
         df = _make_indicator_df(n=100)
         prob = gen.calculate_probability_up(df)
@@ -674,7 +674,7 @@ class TestScoreToProbabilityMapping:
 
     def test_probability_is_rounded_to_1_decimal(self):
         """Probability should be rounded to 1 decimal place."""
-        from src.analysis.signals.lobster_signal import SignalGenerator
+        from lobster_quant.src.analysis.signals.lobster_signal import SignalGenerator
         gen = SignalGenerator()
         df = _make_indicator_df(n=100)
         prob = gen.calculate_probability_up(df)
@@ -733,10 +733,10 @@ class TestSignalClassificationIntegration:
         )
 
         with patch(
-            "src.core.signal_engine.get_indicator_engine",
+            "lobster_quant.src.core.signal_engine.get_indicator_engine",
             return_value=indicator_engine,
         ), patch(
-            "src.core.signal_engine.get_scoring_engine",
+            "lobster_quant.src.core.signal_engine.get_scoring_engine",
             return_value=scoring_engine,
         ):
             engine = SignalEngine()

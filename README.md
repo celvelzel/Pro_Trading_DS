@@ -199,7 +199,7 @@ python -m venv venv
 pip install -r requirements.txt
 
 # 设置 PYTHONPATH（必须，否则 lobster_quant 模块无法导入）
-$env:PYTHONPATH = "$PWD\..;$PWD\..\lobster_quant"
+$env:PYTHONPATH = "$PWD\..;$PWD"
 
 # 启动服务
 python main.py
@@ -243,7 +243,7 @@ npm run dev
 | 问题 | 原因 | 解决方案 |
 |------|------|----------|
 | 后端返回错误数据结构 | 端口 8000 被其他项目占用 | `netstat -ano \| findstr ":8000"` 查找并杀掉占用进程 |
-| `ModuleNotFoundError: lobster_quant` | PYTHONPATH 未设置 | 启动前执行 `$env:PYTHONPATH = "$PWD\..;$PWD\..\lobster_quant"` |
+| `ModuleNotFoundError: lobster_quant` | PYTHONPATH 未设置 | 启动前执行 `$env:PYTHONPATH = "$PWD\..;$PWD"` |
 | 前端 hydration 错误 | 浏览器扩展干扰 | 已在 `layout.tsx` 添加 `suppressHydrationWarning`，可忽略 |
 
 ---
@@ -746,7 +746,7 @@ Web/API 默认使用 `synthetic-demo-v1` 合成演示，也可选择“我的美
 从仓库根目录运行，输出目录须为新的空目录：
 
 ```powershell
-$env:PYTHONPATH="backend;.;lobster_quant"
+$env:PYTHONPATH="backend;."
 python eval/run_financial_mas_w8.py --domain all --output-dir logs/financial-mas/my-evaluation
 ```
 
@@ -1103,7 +1103,7 @@ taskkill /PID <进程ID> /F
 # 方式二：分别启动
 # 终端 1 - 后端
 cd backend
-$env:PYTHONPATH = "$PWD\..;$PWD\..\lobster_quant"
+$env:PYTHONPATH = "$PWD\..;$PWD"
 python -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
 
 # 终端 2 - 前端

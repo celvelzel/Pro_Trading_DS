@@ -1,7 +1,7 @@
 """Fresh queue processes must preserve durable intent and admitted deadlines."""
 import pytest
 
-from backend.tests.test_financial_bootstrap import process
+from tests.test_financial_bootstrap import process
 
 
 @pytest.mark.parametrize("entry", ["run_agent", "resume_agent_job"])

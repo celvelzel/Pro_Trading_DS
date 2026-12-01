@@ -7,7 +7,7 @@ from typing import Optional, Any
 import streamlit as st
 
 from ..theme import theme_manager
-from src.utils.i18n import t, get_signal_label
+from lobster_quant.src.utils.i18n import t, get_signal_label
 
 
 def metric_card(label: str, 

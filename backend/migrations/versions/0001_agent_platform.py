@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from alembic import op
 
-from backend.db.base import Base
-from backend.db.models import agent, jobs  # noqa: F401 - register all tables
+from db.base import Base
+from db.models import agent, jobs  # noqa: F401 - register all tables
 
 revision = "0001_agent_platform"
 down_revision = None
