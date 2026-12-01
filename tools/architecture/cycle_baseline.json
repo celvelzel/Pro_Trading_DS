@@ -1,0 +1,23 @@
+{
+  "cycles": [
+    {
+      "modules": [
+        "agent.shared.artifact_store",
+        "agent.shared.cross_admission",
+        "agent.shared.dispatch",
+        "agent.shared.runtime"
+      ],
+      "reason": "The four shared services call each other through the dispatch entry point. The cycle is a known B10 item: the plan is to move the pure admission and artefact rules behind a narrow interface so dispatch stops being imported back into the services it calls.",
+      "owner": "financial execution boundary (B10)",
+      "review": "B10 removes this group. Until then a new member, or a new edge inside the group, fails the check."
+    }
+  ],
+  "layer_exceptions": [
+    {
+      "edge": "agent.tools.backtest -> workers.compute_tasks",
+      "reason": "The backtest tool hands the job to the compute worker. The tool is domain code and the worker is infrastructure, so this edge points the wrong way. It is a known B09 item: the tool should call a narrow job interface instead of the worker module.",
+      "owner": "general jobs and RAG (B09)",
+      "review": "B09 removes this edge. Until then another cross layer edge fails the check."
+    }
+  ]
+}

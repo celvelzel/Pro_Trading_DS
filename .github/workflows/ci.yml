@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "codex/**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  architecture:
+    name: Architecture checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the declared dependencies
+        run: python tools/ci/install_python_dependencies.py
+      - name: Check the shape of the repository
+        run: python -m tools.architecture.check_architecture
+
+  python-lint:
+    name: Python lint ratchet
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the declared dependencies
+        run: python tools/ci/install_python_dependencies.py
+      - name: Keep the lint findings from growing
+        run: python tools/ci/check_ruff_baseline.py
+
+  quant:
+    name: Quant library
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the declared dependencies
+        run: python tools/ci/install_python_dependencies.py
+      - name: Test
+        run: python -m pytest lobster_quant/tests -q
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+
+  backend:
+    name: Backend service
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the declared dependencies
+        run: python tools/ci/install_python_dependencies.py
+      - name: Test
+        run: python -m pytest backend/tests -q
+        env:
+          PYTHONPATH: ${{ github.workspace }}/backend
+      - name: Migrations
+        run: |
+          DATABASE_URL="sqlite+aiosqlite:///${{ runner.temp }}/ci.db" python -m alembic upgrade head
+          DATABASE_URL="sqlite+aiosqlite:///${{ runner.temp }}/ci.db" python -m alembic heads
+        env:
+          PYTHONPATH: ${{ github.workspace }}/backend
+
+  web:
+    name: Web application
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lobster-quant-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: lobster-quant-web/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Test
+        run: npm run test:unit
+      - name: Build
+        run: npm run build
