@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import os
 import uuid
 from pathlib import Path
 from typing import Any
@@ -11,6 +10,7 @@ from typing import Any
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
 from sqlalchemy import select
 
+from deployment import redis_url
 from agent.tools.knowledge import KnowledgeSearchInput, search_knowledge_base
 from api.models.documents import DocumentResponse
 from db.models.rag import Document, DocumentVersion, IngestionJob
@@ -64,7 +64,7 @@ async def upload_document(file: UploadFile = File(...)):
         document_id = document.id
         storage_key = document.storage_key
     storage_path(storage_key).write_bytes(content)
-    if os.getenv("REDIS_URL"):
+    if redis_url():
         from workers.rag_tasks import ingest_document_task
 
         ingest_document_task.delay(document_id)

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import time
 import uuid
 from dataclasses import dataclass
@@ -10,6 +9,8 @@ from typing import Any, Protocol
 
 import httpx
 from pydantic import BaseModel, Field
+
+from deployment import ai_api_key, ai_base_url, ai_model
 
 
 class ModelProviderError(RuntimeError):
@@ -60,9 +61,9 @@ class OpenAICompatibleModel:
     @classmethod
     def from_env(cls) -> "OpenAICompatibleModel":
         return cls(
-            base_url=os.getenv("AI_BASE_URL", "https://api.openai.com/v1").rstrip("/"),
-            api_key=os.getenv("AI_API_KEY", ""),
-            model=os.getenv("AI_MODEL", "gpt-4o-mini"),
+            base_url=ai_base_url().rstrip("/"),
+            api_key=ai_api_key(),
+            model=ai_model(),
         )
 
     async def complete(self, messages: list[dict[str, str]], *, request_id: str | None = None) -> ModelResponse:

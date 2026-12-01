@@ -3,8 +3,8 @@ Lobster Quant - Health API Routes
 Endpoints for monitoring data source health and status.
 """
 
-import os
 
+from deployment import ai_api_key, redis_url
 from fastapi import APIRouter, HTTPException
 from typing import Dict, Any
 from api.deps import get_data_engine_dep
@@ -29,12 +29,12 @@ async def readiness() -> dict:
         checks["database"] = {"status": "ready"}
     except Exception:
         checks["database"] = {"status": "not_ready", "code": "DATABASE_UNAVAILABLE"}
-    configured = bool(os.getenv("AI_API_KEY", "").strip())
+    configured = bool(ai_api_key())
     checks["ai_provider"] = {
         "status": "ready" if configured else "not_ready",
         "code": "" if configured else "AI_PROVIDER_NOT_CONFIGURED",
     }
-    checks["redis"] = {"status": "configured" if os.getenv("REDIS_URL") else "inline_local_mode"}
+    checks["redis"] = {"status": "configured" if redis_url() else "inline_local_mode"}
     return {
         "status": "ready" if checks["database"]["status"] == "ready" else "not_ready",
         "checks": checks,

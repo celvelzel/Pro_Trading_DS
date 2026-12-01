@@ -4,10 +4,17 @@ from __future__ import annotations
 
 import hashlib
 import math
-import os
 from typing import Protocol
 
 import httpx
+
+from deployment import (
+    ai_api_key,
+    ai_base_url,
+    ai_embedding_dimension,
+    ai_embedding_model,
+    ai_embedding_timeout_seconds,
+)
 
 
 class EmbeddingError(ValueError):
@@ -58,7 +65,7 @@ class OpenAIEmbedding:
                 f"{self.base_url}/embeddings",
                 headers={"Authorization": f"Bearer {self.api_key}"},
                 json={"model": self.model_name, "input": texts, "dimensions": self.dimension},
-                timeout=float(os.getenv("AI_EMBEDDING_TIMEOUT_SECONDS", "30")),
+                timeout=ai_embedding_timeout_seconds(),
             )
             response.raise_for_status()
             body = response.json()
@@ -72,13 +79,13 @@ class OpenAIEmbedding:
 def get_embedding_provider() -> EmbeddingProvider:
     """Use the configured provider, otherwise stay offline and deterministic."""
 
-    api_key = os.getenv("AI_API_KEY", "").strip()
-    model_name = os.getenv("AI_EMBEDDING_MODEL", "fake-384")
-    dimension = int(os.getenv("AI_EMBEDDING_DIMENSION", "384"))
+    api_key = ai_api_key()
+    model_name = ai_embedding_model()
+    dimension = ai_embedding_dimension()
     if not api_key or model_name == "fake-384":
         return FakeEmbedding(dimension=dimension)
     return OpenAIEmbedding(
-        base_url=os.getenv("AI_BASE_URL", "https://api.openai.com/v1"),
+        base_url=ai_base_url(),
         api_key=api_key,
         model_name=model_name,
         dimension=dimension,

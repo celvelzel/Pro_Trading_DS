@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import uuid
 from typing import Any, AsyncIterator
 
@@ -12,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 
+from deployment import redis_url
 from agent.llm import OpenAICompatibleModel
 from agent.memory import MemoryService
 from agent.orchestrator import AgentOrchestrator
@@ -92,7 +92,7 @@ def _snapshot(run_id: str) -> dict[str, Any]:
 
 
 def _dispatch(run_id: str) -> None:
-    if not os.getenv("REDIS_URL"):
+    if not redis_url():
         # Local development can still use the API with a configured provider;
         # Docker supplies REDIS_URL and dispatches to the real worker.
         return

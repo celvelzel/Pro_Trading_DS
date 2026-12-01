@@ -7,7 +7,6 @@ startup; migrations are the only schema authority.
 
 from __future__ import annotations
 
-import os
 from functools import lru_cache
 from pathlib import Path
 from typing import AsyncIterator, Iterator
@@ -16,13 +15,15 @@ from sqlalchemy import create_engine
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from deployment import agent_data_dir, database_url
+
 
 class DatabaseConfigurationError(RuntimeError):
     """Raised when a configured database URL cannot be used."""
 
 
 def _default_sqlite_path() -> str:
-    data_dir = Path(os.getenv("AGENT_DATA_DIR", "data"))
+    data_dir = agent_data_dir()
     data_dir.mkdir(parents=True, exist_ok=True)
     return str(data_dir / "agent.db")
 
@@ -35,7 +36,7 @@ def get_database_url() -> str:
     Docker/production should set ``DATABASE_URL`` to PostgreSQL.
     """
 
-    value = os.getenv("DATABASE_URL", "").strip()
+    value = database_url()
     if not value:
         return f"sqlite+aiosqlite:///{_default_sqlite_path()}"
     if value.startswith("postgres://"):

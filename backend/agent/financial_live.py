@@ -2,13 +2,12 @@
 from __future__ import annotations
 import hashlib
 import json
-import os
 import uuid
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-from pathlib import Path
 from typing import Literal
 from pydantic import Field
+from deployment import financial_classifications_file, financial_portfolio_dir
 from agent.financial_config import ROOT, model_config, FinancialRoleModel, FinancialModelConfig
 from agent.shared import FinancialModel, ArtifactStore
 from agent.financial import build_financial_dispatcher
@@ -75,7 +74,7 @@ def load_dataset(sessions, dataset_id, conversation_id=None):
 def read_holdings(directory=None):
     """Read the real holdings and cash, without the display default balance."""
     # Match the existing Portfolio API's data/portfolio directory in its API process.
-    portfolio_dir = directory or os.getenv('FINANCIAL_PORTFOLIO_DIR', 'data/portfolio')
+    portfolio_dir = directory or financial_portfolio_dir()
     store = PortfolioStore(portfolio_dir=portfolio_dir)
     positions = store.read_positions()
     cash = store.read_cash()
@@ -224,7 +223,7 @@ def capture_inputs(conversation_id, workflow, symbol='MU', sector_benchmark=None
         raw, adjusted, quote, classification, news = source.fetch(name)
         histories.append(raw); risks.append(adjusted); quotes.append(quote)
         classes[name] = classification; events.extend(news)
-    overrides_path = Path(os.getenv('FINANCIAL_CLASSIFICATIONS_FILE', str(ROOT/'financial-classifications.json')))
+    overrides_path = financial_classifications_file()
     if overrides_path.is_file():
         try:
             overrides = json.loads(overrides_path.read_text(encoding='utf-8-sig'))

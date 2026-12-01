@@ -47,7 +47,16 @@ services:
       AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com/v1}
       AI_API_KEY: ${AI_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+      AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-fake-384}
+      AI_EMBEDDING_DIMENSION: ${AI_EMBEDDING_DIMENSION:-384}
+      AI_EMBEDDING_TIMEOUT_SECONDS: ${AI_EMBEDDING_TIMEOUT_SECONDS:-30}
+      FINANCIAL_CONFIG_PATH: ${FINANCIAL_CONFIG_PATH:-financial-mas.json}
+      FINANCIAL_AI_BASE_URL: ${FINANCIAL_AI_BASE_URL:-}
+      FINANCIAL_AI_MODEL: ${FINANCIAL_AI_MODEL:-}
+      FINANCIAL_AI_API_KEY: ${FINANCIAL_AI_API_KEY:-}
       DOCUMENT_STORAGE_DIR: /app/data/documents
+      ALERT_DATA_DIR: /app/lobster_quant/data
+      FINANCIAL_PORTFOLIO_DIR: /app/backend/data/portfolio
       APP_COMMIT: ${APP_COMMIT:-local}
     volumes:
       - document_files:/app/data/documents
@@ -74,7 +83,15 @@ services:
       AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com/v1}
       AI_API_KEY: ${AI_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+      AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-fake-384}
+      AI_EMBEDDING_DIMENSION: ${AI_EMBEDDING_DIMENSION:-384}
+      AI_EMBEDDING_TIMEOUT_SECONDS: ${AI_EMBEDDING_TIMEOUT_SECONDS:-30}
+      FINANCIAL_CONFIG_PATH: ${FINANCIAL_CONFIG_PATH:-financial-mas.json}
+      FINANCIAL_AI_BASE_URL: ${FINANCIAL_AI_BASE_URL:-}
+      FINANCIAL_AI_MODEL: ${FINANCIAL_AI_MODEL:-}
+      FINANCIAL_AI_API_KEY: ${FINANCIAL_AI_API_KEY:-}
       DOCUMENT_STORAGE_DIR: /app/data/documents
+      FINANCIAL_PORTFOLIO_DIR: /app/backend/data/portfolio
     volumes:
       - document_files:/app/data/documents
     depends_on:
@@ -91,6 +108,11 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com/v1}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-fake-384}
+      AI_EMBEDDING_DIMENSION: ${AI_EMBEDDING_DIMENSION:-384}
+      AI_EMBEDDING_TIMEOUT_SECONDS: ${AI_EMBEDDING_TIMEOUT_SECONDS:-30}
       DOCUMENT_STORAGE_DIR: /app/data/documents
     volumes:
       - document_files:/app/data/documents

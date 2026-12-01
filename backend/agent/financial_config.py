@@ -2,14 +2,19 @@
 from __future__ import annotations
 import hashlib
 import json
-import os
-from pathlib import Path
 from urllib.parse import urlparse
 from pydantic import BaseModel, ConfigDict, Field
+from deployment import (
+    REPOSITORY_ROOT,
+    financial_ai_api_key,
+    financial_ai_base_url,
+    financial_ai_model,
+    financial_config_path,
+)
 from agent.llm import OpenAICompatibleModel, ModelProviderError
 from agent.shared import SpecialistResult
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = REPOSITORY_ROOT
 
 
 class FinancialModelConfig(BaseModel):
@@ -38,17 +43,18 @@ class FinancialModelConfig(BaseModel):
 
 
 def model_config():
-    path = Path(os.getenv('FINANCIAL_CONFIG_PATH', str(ROOT / 'financial-mas.json')))
+    path = financial_config_path()
     raw = {}
     if path.is_file():
         try:
             raw = json.loads(path.read_text(encoding='utf-8-sig'))
         except (ValueError, OSError) as exc:
             raise ValueError('金融 MAS 配置文件无法读取。') from exc
-    for env, field in [('FINANCIAL_AI_BASE_URL', 'base_url'), ('FINANCIAL_AI_MODEL', 'model'),
-                       ('FINANCIAL_AI_API_KEY', 'api_key')]:
-        if env in os.environ:
-            raw[field] = os.environ[env]
+    for value, field in [(financial_ai_base_url(), 'base_url'),
+                       (financial_ai_model(), 'model'),
+                       (financial_ai_api_key(), 'api_key')]:
+        if value is not None:
+            raw[field] = value
     try:
         return FinancialModelConfig.model_validate(raw)
     except ValueError as exc:

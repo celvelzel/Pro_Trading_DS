@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from deployment import app_commit
 from db.models.jobs import BacktestRun, Job
 
 
@@ -53,7 +53,7 @@ def create_backtest_job(session: Session, payload: dict[str, Any]) -> BacktestJo
         symbol=payload.get("symbol"),
         strategy_id=payload.get("strategy_id"),
         input_data=payload,
-        code_version=os.getenv("APP_COMMIT", "unknown"),
+        code_version=app_commit(),
     )
     session.add(backtest)
     session.commit()

@@ -1,12 +1,12 @@
 """Synthetic read-only financial workflows, independent of General lifecycle."""
 from datetime import datetime, timezone
 import logging
-import os
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from sqlalchemy import select
 
+from deployment import redis_url
 from agent.financial import build_financial_dispatcher
 from agent.financial_demo import DEMO_SNAPSHOT_ID, demo_snapshot_loader
 from agent.integration import CrossMASRequest, CrossMASRouter
@@ -130,7 +130,7 @@ def _paired(dispatcher, run_id):
 def _dispatch(run_id, paired, background):
     from workers.agent_tasks import run_agent, run_financial_pair
     task = run_financial_pair if paired else run_agent
-    if os.getenv('REDIS_URL'):
+    if redis_url():
         try:
             task.delay(run_id)
             return

@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
-import os
-
 from celery import Celery
 from kombu import Queue
 
+from deployment import (
+    agent_task_hard_timeout,
+    agent_task_soft_timeout,
+    celery_broker_url,
+)
 
-REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+
+REDIS_URL = celery_broker_url()
 
 celery_app = Celery(
     "pro_trading_ds", broker=REDIS_URL, backend=REDIS_URL,
@@ -29,8 +33,8 @@ celery_app.conf.update(
         "backend.workers.agent_tasks.*": {"queue": "agent"},
         "backend.workers.compute_tasks.*": {"queue": "compute"},
     },
-    task_soft_time_limit=int(os.getenv("AGENT_TASK_SOFT_TIMEOUT", "300")),
-    task_time_limit=int(os.getenv("AGENT_TASK_HARD_TIMEOUT", "360")),
+    task_soft_time_limit=agent_task_soft_timeout(),
+    task_time_limit=agent_task_hard_timeout(),
 )
 
 

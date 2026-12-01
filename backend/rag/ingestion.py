@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import hashlib
-import os
 from pathlib import Path
 from typing import Callable
 
 from sqlalchemy import select
 
+from deployment import document_storage_dir
 from db.models.rag import Document, DocumentChunk, DocumentVersion, IngestionJob
 
 from .chunking import chunk_sections
@@ -19,7 +19,7 @@ from .schemas import DocumentValidationError
 
 
 def storage_path(storage_key: str) -> Path:
-    root = Path(os.getenv("DOCUMENT_STORAGE_DIR", "data/documents"))
+    root = document_storage_dir()
     root.mkdir(parents=True, exist_ok=True)
     return root / storage_key
 

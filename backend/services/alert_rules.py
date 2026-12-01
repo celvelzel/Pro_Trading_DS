@@ -10,10 +10,10 @@ instead of once per caller.
 from __future__ import annotations
 
 import logging
-import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from deployment import alert_data_dir_override
 from lobster_quant.src.storage.alert_store import AlertStore
 
 logger = logging.getLogger("lobster_quant.alert_rules")
@@ -32,10 +32,7 @@ SIGNAL_CONDITIONS = ("signal_change",)
 def alert_data_dir() -> Path:
     """Return the directory that holds the alert rule and history files."""
 
-    override = os.getenv("ALERT_DATA_DIR", "").strip()
-    if override:
-        return Path(override)
-    return DEFAULT_ALERT_DATA_DIR
+    return alert_data_dir_override() or DEFAULT_ALERT_DATA_DIR
 
 
 def get_alert_store() -> AlertStore:
