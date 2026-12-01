@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { FinancialRunHistory } from '@/components/financial/FinancialRunHistory'
 import { financialApi, parseFinancialRunHistory } from '@/lib/financial-api'
 import type { FinancialRunSummaryItem } from '@/types/financial-api'
-vi.mock('@/hooks/useFinancialEvents', () => ({ useFinancialEvents: (id: string) => ({ events: [], cursor: 0, connection: 'connected' }) }))
+vi.mock('@/hooks/useFinancialEvents', () => ({ useFinancialEvents: () => ({ events: [], cursor: 0, connection: 'connected' }) }))
 vi.mock('@/lib/financial-api', async importOriginal => ({ ...await importOriginal<typeof import('@/lib/financial-api')>(), financialApi: { listRuns: vi.fn(), getRun: vi.fn() } }))
 const item = (id: string, kind: 'market_investigation' | 'portfolio_rebalance' = 'market_investigation'): FinancialRunSummaryItem => ({ schema_version: 1, run_id: id, mas_kind: kind, status: 'waiting_user', version: 1, conversation_id: 'c', correlation_id: 'pair', error_code: null, validation_outcome: 'pending', as_of: '2026-09-29T20:05:00Z', created_at: '2026-10-11T02:00:00Z', updated_at: '2026-10-11T02:00:00Z' })
 const snapshot = (id: string, kind: string) => ({ schema_version: 1 as const, run_id: id, conversation_id: 'c', correlation_id: 'pair', mas_kind: kind, status: 'waiting_user', mode: 'review', version: 1, artifact_ref: null, artifact: null, validation_outcome: 'pending' as const, error_code: null, limitations: [] })

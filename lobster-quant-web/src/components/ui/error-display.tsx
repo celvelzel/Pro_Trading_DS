@@ -2,6 +2,7 @@
 
 import { memo, useMemo } from 'react'
 import { AlertCircle, WifiOff, Lock, ServerCrash, Clock, SearchX, RefreshCcw } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -9,7 +10,7 @@ import { ERROR_MESSAGES, categorizeError, ErrorCategory } from '@/lib/error-mess
 
 interface ErrorDisplayProps {
   /** The error object or message string */
-  error?: any
+  error?: unknown
   /** Explicitly set the error category */
   category?: ErrorCategory
   /** Language preference ('en' or 'zh') */
@@ -28,7 +29,7 @@ interface ErrorDisplayProps {
   variant?: 'card' | 'inline' | 'simple'
 }
 
-const CATEGORY_ICONS: Record<ErrorCategory, any> = {
+const CATEGORY_ICONS: Record<ErrorCategory, LucideIcon> = {
   network: WifiOff,
   auth: Lock,
   api: ServerCrash,
@@ -58,7 +59,13 @@ export const ErrorDisplay = memo(function ErrorDisplay({
   const Icon = CATEGORY_ICONS[finalCategory] || AlertCircle
 
   const displayTitle = title || defaultTexts.title[lang]
-  const displayMessage = message || (typeof error === 'string' ? error : error?.message) || defaultTexts.message[lang]
+  const errorMessage =
+    typeof error === 'string'
+      ? error
+      : error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
+        ? error.message
+        : undefined
+  const displayMessage = message || errorMessage || defaultTexts.message[lang]
   const displayRetryLabel = retryLabel || defaultTexts.action?.[lang] || (lang === 'en' ? 'Retry' : '重试')
 
   if (variant === 'simple') {

@@ -4,18 +4,19 @@
  */
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import type { SVGProps } from 'react'
 import { ErrorDisplay } from '@/components/ui/error-display'
 import { categorizeError } from '@/lib/error-messages'
 
 // Mock lucide-react icons
 vi.mock('lucide-react', () => ({
-  AlertCircle: (props: any) => <svg data-testid="icon-alert" {...props} />,
-  WifiOff: (props: any) => <svg data-testid="icon-wifi" {...props} />,
-  Lock: (props: any) => <svg data-testid="icon-lock" {...props} />,
-  ServerCrash: (props: any) => <svg data-testid="icon-server" {...props} />,
-  Clock: (props: any) => <svg data-testid="icon-clock" {...props} />,
-  SearchX: (props: any) => <svg data-testid="icon-search" {...props} />,
-  RefreshCcw: (props: any) => <svg data-testid="icon-refresh" {...props} />,
+  AlertCircle: (props: SVGProps<SVGSVGElement>) => <svg data-testid="icon-alert" {...props} />,
+  WifiOff: (props: SVGProps<SVGSVGElement>) => <svg data-testid="icon-wifi" {...props} />,
+  Lock: (props: SVGProps<SVGSVGElement>) => <svg data-testid="icon-lock" {...props} />,
+  ServerCrash: (props: SVGProps<SVGSVGElement>) => <svg data-testid="icon-server" {...props} />,
+  Clock: (props: SVGProps<SVGSVGElement>) => <svg data-testid="icon-clock" {...props} />,
+  SearchX: (props: SVGProps<SVGSVGElement>) => <svg data-testid="icon-search" {...props} />,
+  RefreshCcw: (props: SVGProps<SVGSVGElement>) => <svg data-testid="icon-refresh" {...props} />,
 }))
 
 describe('ErrorDisplay + error-messages integration', () => {

@@ -1,13 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Brain, Check, Loader2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import { agentApi } from '@/lib/agent-api'
 import type { AgentMemoryItem } from '@/lib/agent-types'
+
+const MEMORY_QUERY_KEY = 'agent-memory' as const
 
 const kinds: Array<{ value: AgentMemoryItem['kind']; label: string }> = [
   { value: 'user_preference', label: '用户偏好' },
@@ -16,36 +18,52 @@ const kinds: Array<{ value: AgentMemoryItem['kind']; label: string }> = [
 ]
 
 export function MemoryPanel({ conversationId }: { conversationId: string | null }) {
-  const [items, setItems] = useState<AgentMemoryItem[]>([])
+  const queryClient = useQueryClient()
   const [content, setContent] = useState('')
   const [kind, setKind] = useState<AgentMemoryItem['kind']>('research_constraint')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
-  const refresh = useCallback(async () => {
-    if (!conversationId) { setItems([]); return }
-    setLoading(true)
-    try { setItems(await agentApi.listMemory(conversationId)); setError(null) }
-    catch (cause) { setError(cause instanceof Error ? cause.message : '无法读取记忆') }
-    finally { setLoading(false) }
-  }, [conversationId])
+  const query = useQuery({
+    queryKey: [MEMORY_QUERY_KEY, conversationId],
+    queryFn: () => agentApi.listMemory(conversationId as string),
+    enabled: !!conversationId,
+    retry: false,
+  })
 
-  useEffect(() => { void refresh() }, [refresh])
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: [MEMORY_QUERY_KEY, conversationId] })
 
-  async function addMemory() {
-    if (!conversationId || !content.trim()) return
-    setLoading(true); setError(null)
-    try { await agentApi.createMemory(conversationId, kind, content.trim()); setContent(''); await refresh() }
-    catch (cause) { setError(cause instanceof Error ? cause.message : '无法保存记忆') }
-    finally { setLoading(false) }
-  }
+  const addMemory = useMutation({
+    mutationFn: async () => {
+      if (!conversationId || !content.trim()) return
+      try {
+        await agentApi.createMemory(conversationId, kind, content.trim())
+      } catch (cause) {
+        throw new Error(cause instanceof Error ? cause.message : '无法保存记忆')
+      }
+    },
+    onSuccess: () => {
+      setContent('')
+      void invalidate()
+    },
+  })
 
-  async function remove(item: AgentMemoryItem) {
-    setLoading(true); setError(null)
-    try { await agentApi.deleteMemory(item.id, item.version); await refresh() }
-    catch (cause) { setError(cause instanceof Error ? `${cause.message}，请刷新后重试` : '删除失败，请刷新后重试') }
-    finally { setLoading(false) }
-  }
+  const removeMemory = useMutation({
+    mutationFn: async (item: AgentMemoryItem) => {
+      try {
+        await agentApi.deleteMemory(item.id, item.version)
+      } catch (cause) {
+        throw new Error(
+          cause instanceof Error ? `${cause.message}，请刷新后重试` : '删除失败，请刷新后重试'
+        )
+      }
+    },
+    onSuccess: () => void invalidate(),
+  })
+
+  const items = query.data ?? []
+  const loading = query.isLoading || addMemory.isPending || removeMemory.isPending
+  const failure = addMemory.error ?? removeMemory.error ?? query.error
+  const error = failure instanceof Error ? failure.message : failure ? '无法读取记忆' : null
 
   return (
     <Card>
@@ -59,11 +77,11 @@ export function MemoryPanel({ conversationId }: { conversationId: string | null 
             </select>
             <label className="sr-only" htmlFor="memory-content">记忆内容</label>
             <Input id="memory-content" value={content} onChange={(event) => setContent(event.target.value)} placeholder="例如：研究默认使用日线数据" className="min-h-10" />
-            <Button type="button" onClick={() => void addMemory()} disabled={loading || !content.trim()} className="min-h-10"><Check className="size-4" />保存</Button>
+            <Button type="button" onClick={() => addMemory.mutate()} disabled={loading || !content.trim()} className="min-h-10"><Check className="size-4" />保存</Button>
           </div>
           {loading && <p className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="size-3 animate-spin" />正在同步…</p>}
           {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-          {items.length === 0 ? <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">暂无显式记忆。</p> : <div className="space-y-2">{items.map((item) => <div key={item.id} className="flex items-start gap-3 rounded-lg border border-border/60 p-3"><div className="min-w-0 flex-1"><p className="text-sm leading-6">{item.content}</p><p className="mt-1 text-[10px] text-muted-foreground">{kinds.find((option) => option.value === item.kind)?.label} · v{item.version}</p></div><Button type="button" variant="ghost" size="icon" className="min-h-10 min-w-10" aria-label={`删除记忆 ${item.content}`} onClick={() => void remove(item)}><Trash2 className="size-4 text-muted-foreground" /></Button></div>)}</div>}
+          {items.length === 0 ? <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">暂无显式记忆。</p> : <div className="space-y-2">{items.map((item) => <div key={item.id} className="flex items-start gap-3 rounded-lg border border-border/60 p-3"><div className="min-w-0 flex-1"><p className="text-sm leading-6">{item.content}</p><p className="mt-1 text-[10px] text-muted-foreground">{kinds.find((option) => option.value === item.kind)?.label} · v{item.version}</p></div><Button type="button" variant="ghost" size="icon" className="min-h-10 min-w-10" aria-label={`删除记忆 ${item.content}`} onClick={() => removeMemory.mutate(item)}><Trash2 className="size-4 text-muted-foreground" /></Button></div>)}</div>}
         </>}
       </CardContent>
     </Card>

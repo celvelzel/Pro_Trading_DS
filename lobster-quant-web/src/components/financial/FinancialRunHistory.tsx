@@ -1,9 +1,9 @@
 'use client'
 // 金融 MAS 运行历史：只读列表（GET /api/financial/runs），支持 mas_kind/status/conversation 筛选与 run_id 关键字搜索；
 // 点击条目展开 FinancialRunPanel 查看事件与 artifact。查看列表不会改变任何 run 状态。
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { financialApi } from '@/lib/financial-api'
-import type { FinancialRun, FinancialRunSummaryItem, FinancialStatus } from '@/types/financial-api'
+import type { FinancialRunSummaryItem, FinancialStatus } from '@/types/financial-api'
 import { FinancialRunPanel } from './FinancialWorkflow'
 import { Button } from '@/components/ui/button'
 
@@ -26,7 +26,7 @@ export function FinancialRunHistory() {
   const [conversationId, setConversationId] = useState('')
   const [keyword, setKeyword] = useState('')
   const [copyState, setCopyState] = useState<{ id: string; ok: boolean } | null>(null)
-  const [onSnapshot] = useState(() => (_run: FinancialRun) => {})
+  const onSnapshot = useCallback(() => {}, [])
   useEffect(() => {
     let disposed = false
     const load = async () => {

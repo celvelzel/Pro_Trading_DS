@@ -123,11 +123,17 @@ export const ERROR_MESSAGES: Record<ErrorCategory, ErrorMessage> = {
 /**
  * Maps common error patterns/codes to ErrorCategory
  */
-export function categorizeError(error: any): ErrorCategory {
+export function categorizeError(error: unknown): ErrorCategory {
   if (!error) return 'unknown'
-  
-  const message = (error.message || '').toLowerCase()
-  const code = error.code || error.status
+
+  const record =
+    typeof error === 'object' && error !== null
+      ? (error as Record<string, unknown>)
+      : {}
+  const rawMessage = typeof record.message === 'string' ? record.message : ''
+  const message = rawMessage.toLowerCase()
+  const rawCode = record.code || record.status
+  const code = typeof rawCode === 'number' ? rawCode : undefined
 
   if (message.includes('network') || message.includes('fetch') || message.includes('failed to fetch')) {
     return 'network'
@@ -149,9 +155,9 @@ export function categorizeError(error: any): ErrorCategory {
     return 'market'
   }
   
-  if (code >= 500) {
+  if (code !== undefined && code >= 500) {
     return 'api'
   }
-  
+
   return 'unknown'
 }

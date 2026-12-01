@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import { usePortfolioSummary, useAddPosition, useDeletePosition, useSetCash } from '@/hooks/usePortfolio'
-import type { PositionDetail, PortfolioSummary } from '@/hooks/usePortfolio'
 
 // ============================================================================
 // Store Interface
