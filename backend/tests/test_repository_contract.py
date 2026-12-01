@@ -76,6 +76,15 @@ class TestArchitecture:
 
         assert not problems, "\n".join(str(problem) for problem in problems)
 
+    def test_a_package_that_replaces_itself_is_still_found(self):
+        """Kombu swaps its own module object and keeps no spec, so the import
+        system cannot be asked about it a second time."""
+
+        import kombu  # noqa: F401
+        from tools.architecture.check_architecture import _is_installed
+
+        assert _is_installed("kombu")
+
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))

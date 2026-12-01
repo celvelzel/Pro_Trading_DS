@@ -62,6 +62,12 @@ class Problem:
 def _is_installed(root: str) -> bool:
     """Tell whether a top level name can be imported from the environment."""
 
+    # A package that has already been imported is installed, whatever the
+    # import system says afterwards. Kombu replaces its own module object at
+    # the end of its package initialisation and leaves no spec behind, so
+    # asking the import system about it raises instead of answering.
+    if root in sys.modules:
+        return sys.modules[root] is not None
     try:
         return importlib.util.find_spec(root) is not None
     except (ImportError, ValueError):
