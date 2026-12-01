@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import hashlib
 from typing import Literal, Protocol
+
 from pydantic import Field, model_validator
+
 from ..schemas import Citation
-from .market_history import StrictModel, Symbol, UTC, stable_ref
+from .market_history import UTC, StrictModel, Symbol, stable_ref
 from .registry import ToolRegistry, ToolSpec
 
 

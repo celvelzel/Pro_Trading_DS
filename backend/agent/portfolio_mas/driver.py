@@ -1,24 +1,37 @@
 """Bounded independent portfolio specialists on the frozen financial runtime."""
 from __future__ import annotations
 
-import json
 import asyncio
 import inspect
+import json
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
-from typing import Callable, Mapping, Literal, Awaitable
+from typing import Literal
 
-from pydantic import Field
 from agent.llm import ModelProvider, ModelResponse
 from agent.shared import (
-    FinancialModel, PortfolioState, PortfolioProposalArtifact, SpecialistResult,
-    SpecialistRegistry, SpecialistSpec, ConstraintCheck, ConstraintViolation,
-    RiskComparison, RiskMetrics, SimulationResult, PortfolioReviewRequest,
-    MarketInvestigationArtifact, ArtifactStore,
-    BudgetExhausted, FinancialConflict,
+    ArtifactStore,
+    BudgetExhausted,
+    ConstraintCheck,
+    ConstraintViolation,
+    FinancialConflict,
+    FinancialModel,
+    MarketInvestigationArtifact,
+    PortfolioProposalArtifact,
+    PortfolioReviewRequest,
+    PortfolioState,
+    RiskComparison,
+    RiskMetrics,
+    SimulationResult,
+    SpecialistRegistry,
+    SpecialistSpec,
 )
-from agent.tools import allocation as a, portfolio_snapshot as s, portfolio_risk as r
+from agent.tools import allocation as a
+from agent.tools import portfolio_risk as r
+from agent.tools import portfolio_snapshot as s
+from pydantic import Field
 
 
 @dataclass(frozen=True)
@@ -69,7 +82,7 @@ ALLOWLISTS = {
 MarketArtifactResolver = Callable[[str, str, PortfolioReviewRequest], MarketInvestigationArtifact | None | Awaitable[MarketInvestigationArtifact | None]]
 
 
-class DependencyUnavailable(RuntimeError):
+class DependencyUnavailableError(RuntimeError):
     """Sanitized adapter failure, distinct from runtime interruption/budget errors."""
 
 
@@ -81,7 +94,7 @@ async def dependency(ctx, loader, *args, **kwargs):
         except (BudgetExhausted, FinancialConflict):
             raise
         except Exception as exc:
-            raise DependencyUnavailable('trusted_readonly_adapter_unavailable') from exc
+            raise DependencyUnavailableError('trusted_readonly_adapter_unavailable') from exc
     # Runtime guard exceptions originate outside the adapter boundary and propagate.
     return await ctx.external(load())
 
@@ -104,8 +117,8 @@ class SyntheticPortfolioModel:
             weights = next((w for w in candidates if w != task.get('previous_weights')), candidates[0] if candidates else {})
         complete = not task.get('missing_checks') and (task.get('check') or {}).get('status') == 'pass'
         action = ('approve' if complete else 'reject') if self.role == 'verifier' else 'proposal' if weights else 'finding'
-        return ModelResponse(kind='result', payload=dict(role=self.role, action=action,
-            summary='Synthetic deterministic demonstration only.', proposed_weights=weights))
+        return ModelResponse(kind='result', payload={'role': self.role, 'action': action,
+            'summary': 'Synthetic deterministic demonstration only.', 'proposed_weights': weights})
 
 
 class DisabledRiskReviewProvider:
@@ -198,7 +211,7 @@ class PortfolioDriver:
             try:
                 raw_histories = await dependency(ctx, self.dependencies.history_loader, snap.snapshot, req.as_of)
                 histories = tuple(r.AssetHistory.model_validate(h) for h in raw_histories)
-            except (DependencyUnavailable, ValueError, TypeError):
+            except (DependencyUnavailableError, ValueError, TypeError):
                 missing.append('history_adapter_unavailable_or_invalid')
         market_context = None
         if req.market_artifact_id or self.artifact_resolver:
@@ -213,7 +226,7 @@ class PortfolioDriver:
                 if not isinstance(artifact, MarketInvestigationArtifact) or artifact.as_of != req.as_of or not snap or not snap.snapshot or artifact.symbol not in {h.symbol for h in snap.snapshot.holdings}:
                     raise ValueError('not_market_artifact')
                 market_context = artifact.model_dump_json()
-            except (DependencyUnavailable, KeyError, ValueError):
+            except (DependencyUnavailableError, KeyError, ValueError):
                 limitations.append('Optional Market artifact unavailable or outside authorized scope; independent portfolio analysis continued.')
         before = None
         candidates = None
@@ -290,8 +303,8 @@ class PortfolioDriver:
                                 fees_bps=0, slippage_bps=0, net_return=sim.total_return, assumptions=list(sim.assumptions))
                         else:
                             round_missing.extend(sim.reasons if sim else ['simulation_failed'])
-            verification_task = task.model_copy(update=dict(selected_weights=proposed, check=check, risk=comparison,
-                simulation=simulation, evidence_ids=list(refs), missing_checks=round_missing + ([] if simulation else ['simulation_unavailable'])))
+            verification_task = task.model_copy(update={'selected_weights': proposed, 'check': check, 'risk': comparison,
+                'simulation': simulation, 'evidence_ids': list(refs), 'missing_checks': round_missing + ([] if simulation else ['simulation_unavailable'])})
             if self.mode != 'single':
                 risk_review = (await invoke('risk', f'risk:{round_no}', verification_task)
                                if self.mode != 'no_independent_risk_critic' else None)

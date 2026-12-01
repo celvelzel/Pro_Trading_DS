@@ -3,7 +3,7 @@ Lobster Quant - Configuration Validation
 """
 
 from ..utils.logging import get_logger
-from .scoring import SCORING_WEIGHT_SUM_TOLERANCE, validate_scoring_weight_sum
+from .scoring import validate_scoring_weight_sum
 from .settings import Settings
 
 logger = get_logger()

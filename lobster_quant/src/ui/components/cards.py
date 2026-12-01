@@ -3,19 +3,18 @@ Lobster Quant - Card Components
 Reusable card components for Streamlit UI.
 """
 
-from typing import Optional, Any
 import streamlit as st
+from lobster_quant.src.utils.i18n import get_signal_label, t
 
 from ..theme import theme_manager
-from lobster_quant.src.utils.i18n import t, get_signal_label
 
 
-def metric_card(label: str, 
-                value: str, 
-                delta: Optional[str] = None,
+def metric_card(label: str,
+                value: str,
+                delta: str | None = None,
                 delta_color: str = "normal") -> None:
     """Display a metric in a styled card.
-    
+
     Args:
         label: Metric label
         value: Metric value
@@ -23,19 +22,19 @@ def metric_card(label: str,
         delta_color: 'normal', 'inverse', or 'off'
     """
     st.markdown(theme_manager.get_card_style(), unsafe_allow_html=True)
-    
+
     if delta:
         st.metric(label=label, value=value, delta=delta, delta_color=delta_color)
     else:
         st.metric(label=label, value=value)
 
 
-def signal_card(signal_type: str, 
-                score: float, 
+def signal_card(signal_type: str,
+                score: float,
                 probability: float,
                 reasons: list[str]) -> None:
     """Display a trading signal card.
-    
+
     Args:
         signal_type: Signal classification
         score: Signal score (0-100)
@@ -52,7 +51,7 @@ def signal_card(signal_type: str,
     else:
         color = "gray"
         emoji = "⚪"
-    
+
     st.markdown(f"""
     <div style="
         background-color: {'#1e222a' if theme_manager.current_theme == 'dark' else '#ffffff'};
@@ -63,7 +62,7 @@ def signal_card(signal_type: str,
     ">
         <h3 style="margin: 0;">{emoji} {get_signal_label(signal_type)}</h3>
         <p style="margin: 0.5rem 0;">
-            <strong>{t("signal.score")}:</strong> {score:.0f}/100 | 
+            <strong>{t("signal.score")}:</strong> {score:.0f}/100 |
             <strong>{t("signal.probability")}:</strong> {probability:.0f}%
         </p>
         <p style="margin: 0; font-size: 0.9rem; opacity: 0.8;">
@@ -73,12 +72,12 @@ def signal_card(signal_type: str,
     """, unsafe_allow_html=True)
 
 
-def status_card(title: str, 
-                status: str, 
+def status_card(title: str,
+                status: str,
                 is_good: bool,
-                details: Optional[str] = None) -> None:
+                details: str | None = None) -> None:
     """Display a status card.
-    
+
     Args:
         title: Card title
         status: Status text
@@ -87,7 +86,7 @@ def status_card(title: str,
     """
     color = "#4CAF50" if is_good else "#ff5252"
     emoji = "✅" if is_good else "❌"
-    
+
     st.markdown(f"""
     <div style="
         background-color: {'#1e222a' if theme_manager.current_theme == 'dark' else '#ffffff'};

@@ -1,18 +1,20 @@
 """Deterministic fixture conformance, not workflow/model-quality evaluation."""
-import copy
 import hashlib
-import json
-from pydantic import ValidationError
 import importlib.util
+import json
 from decimal import Decimal
-from datetime import datetime
 from pathlib import Path
+
 import pytest
-from agent.tools import portfolio_snapshot as snapshots, portfolio_risk as risk, allocation, anomaly, market_history, market_events
+from agent.tools import allocation, anomaly, market_events, market_history
+from agent.tools import portfolio_risk as risk
+from agent.tools import portfolio_snapshot as snapshots
+from pydantic import ValidationError
 
 ROOT=Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location('financial_fixtures',ROOT/'eval/financial_fixtures.py')
-f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
+f=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(f)
 M,P=f.load_cases()
 
 def test_manifest_counts_sources_and_identity():
@@ -50,7 +52,8 @@ def test_weekday_weekend_pair_and_independent_spy():
 @pytest.mark.parametrize('case',P,ids=lambda c:c.case_id)
 def test_every_adapter_typed_and_deterministic(case):
     # All 30 requests and dependency records are typed, even malformed proposals.
-    ci=case.candidate_input(); ai=case.allocation_input()
+    ci=case.candidate_input()
+    ai=case.allocation_input()
     snapshot=snapshots.get_portfolio_snapshot(case.snapshot_input(),lambda _:case.snapshot)
     before=risk.calculate_portfolio_risk(case.risk_input(snapshot))
     check=allocation.validate_allocation(ai)
@@ -74,7 +77,7 @@ def test_every_adapter_typed_and_deterministic(case):
         record=case.snapshot.model_dump(mode='python')
         raw=case.proposals[-1]
         prices={q.symbol:q.price for q in case.snapshot.quotes}
-        record['holdings']=[dict(symbol=s,quantity=snapshot.total_value*Decimal(w)/prices[s],currency='USD') for s,w in raw.items() if s!='CASH' and Decimal(w)>0]
+        record['holdings']=[{'symbol': s,'quantity': snapshot.total_value*Decimal(w)/prices[s],'currency': 'USD'} for s,w in raw.items() if s!='CASH' and Decimal(w)>0]
         record['cash']=snapshot.total_value*Decimal(raw.get('CASH','0'))
         virtual=snapshots.get_portfolio_snapshot(case.snapshot_input(),lambda _:record)
         after=risk.calculate_portfolio_risk(case.risk_input(virtual))
@@ -97,7 +100,8 @@ def test_source_case_and_adapter_hashes():
         for line in (ROOT/'eval'/filename).read_text(encoding='utf-8').splitlines():
             row=json.loads(line)
             adapter={k:v for k,v in row.items() if k not in ('gold','conformance','adapter_sha256')}
-            canonical=lambda value:json.dumps(value,sort_keys=True,separators=(',', ':'),ensure_ascii=False).encode()
+            def canonical(value):
+                return json.dumps(value,sort_keys=True,separators=(',', ':'),ensure_ascii=False).encode()
             assert hashlib.sha256(canonical(adapter)).hexdigest()==row['adapter_sha256']
             if row['source_file']:
                 source=json.loads((ROOT/row['source_file']).read_text())[key]

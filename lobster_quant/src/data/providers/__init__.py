@@ -2,12 +2,17 @@
 Lobster Quant - Data Providers
 """
 
+from .akshare_provider import AkShareProvider
+from .akshare_provider import _register as _akshare_register
+from .alpha_vantage_provider import AlphaVantageProvider
+from .alpha_vantage_provider import _register as _alpha_vantage_register
 from .base import DataProvider, DataProviderFactory
-from .yfinance_provider import YFinanceProvider, _register as _yfinance_register
-from .akshare_provider import AkShareProvider, _register as _akshare_register
-from .mock_provider import MockProvider, _register as _mock_register
-from .alpha_vantage_provider import AlphaVantageProvider, _register as _alpha_vantage_register
-from .polygon_provider import PolygonProvider, _register as _polygon_register
+from .mock_provider import MockProvider
+from .mock_provider import _register as _mock_register
+from .polygon_provider import PolygonProvider
+from .polygon_provider import _register as _polygon_register
+from .yfinance_provider import YFinanceProvider
+from .yfinance_provider import _register as _yfinance_register
 
 # Register all providers lazily on import
 _yfinance_register()

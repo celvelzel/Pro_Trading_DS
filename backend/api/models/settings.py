@@ -10,7 +10,6 @@ Aligned with:
   - frontend src/stores/settingsStore.ts (SettingsState)
 """
 
-from typing import Literal, Optional
 from pydantic import BaseModel, Field, model_validator
 
 from lobster_quant.src.config.defaults import (
@@ -28,11 +27,11 @@ from lobster_quant.src.config.defaults import (
     DEFAULT_ENABLE_A_STOCK,
     DEFAULT_ENABLE_HK_STOCK,
     DEFAULT_ENABLE_US_STOCK,
+    DEFAULT_MA_LONG_PERIOD,
+    DEFAULT_MA_SHORT_PERIOD,
     DEFAULT_MACD_FAST,
     DEFAULT_MACD_SIGNAL,
     DEFAULT_MACD_SLOW,
-    DEFAULT_MA_LONG_PERIOD,
-    DEFAULT_MA_SHORT_PERIOD,
     DEFAULT_OFF_ATR_PCT_THRESHOLD,
     DEFAULT_OFF_GAP_THRESHOLD,
     DEFAULT_OFF_MA200_RECOVERY_DAYS,
@@ -44,7 +43,6 @@ from lobster_quant.src.config.scoring import (
     DEFAULT_SCORING_WEIGHTS,
     scoring_weight_sum_error,
 )
-
 
 # ============================================================================
 # Settings Sub-Schemas
@@ -248,13 +246,13 @@ class SettingsUpdateRequest(BaseModel):
     Nested objects are merged, not replaced.
     """
 
-    markets: Optional[MarketSettings] = None
-    data: Optional[DataSettings] = None
-    scoring: Optional[ScoringWeights] = None
-    backtest: Optional[BacktestSettings] = None
-    offFilter: Optional[OFFFilterSettings] = None
-    indicators: Optional[IndicatorSettings] = None
-    benchmarkSymbol: Optional[str] = None
+    markets: MarketSettings | None = None
+    data: DataSettings | None = None
+    scoring: ScoringWeights | None = None
+    backtest: BacktestSettings | None = None
+    offFilter: OFFFilterSettings | None = None
+    indicators: IndicatorSettings | None = None
+    benchmarkSymbol: str | None = None
 
 
 class SettingsResponse(BaseModel):
@@ -262,4 +260,4 @@ class SettingsResponse(BaseModel):
 
     settings: AppSettings
     success: bool = True
-    message: Optional[str] = None
+    message: str | None = None

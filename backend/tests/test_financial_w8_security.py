@@ -1,17 +1,16 @@
 """W8 security regression checks on the synthetic financial API only."""
 import json
 
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
-from sqlalchemy.orm import sessionmaker
-
 from agent.financial_demo import DEMO_AS_OF
 from agent.llm import ModelProviderError
 from agent.market_mas import SyntheticMarketModel
 from api.routes import financial
 from db.base import Base
 from db.models import AgentEvent, Conversation, FinancialInvocation
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import sessionmaker
 from workers import agent_tasks
 
 

@@ -3,15 +3,16 @@ Lobster Quant - Polygon.io Provider
 Data provider implementation using Polygon.io Aggregates API for US stocks.
 """
 
-from typing import Optional, cast
+import contextlib
 from datetime import datetime, timedelta
+from typing import cast
 
 import pandas as pd
 import requests
 
-from .base import DataProvider, DataProviderFactory, RateLimiter
 from ...utils.exceptions import DataFetchError
 from ...utils.logging import get_logger
+from .base import DataProvider, DataProviderFactory, RateLimiter
 
 logger = get_logger()
 
@@ -33,7 +34,7 @@ class PolygonProvider(DataProvider):
         )
         self._api_key = api_key
 
-    def fetch_daily(self, symbol: str, years: int = 3) -> Optional[pd.DataFrame]:
+    def fetch_daily(self, symbol: str, years: int = 3) -> pd.DataFrame | None:
         """Fetch daily OHLCV data from Polygon.io.
 
         Uses the Aggregates (Bars) endpoint to retrieve daily OHLCV candles.
@@ -54,7 +55,7 @@ class PolygonProvider(DataProvider):
             to_str = to_date.strftime("%Y-%m-%d")
 
             all_results: list[dict] = []
-            url: Optional[str] = (
+            url: str | None = (
                 f"{self.BASE_URL}/v2/aggs/ticker/{symbol}/range/1/day/{from_str}/{to_str}"
             )
             params: dict = {
@@ -149,10 +150,8 @@ class PolygonProvider(DataProvider):
             df.sort_index(inplace=True)
 
             # Remove any timezone info
-            try:
+            with contextlib.suppress(TypeError, AttributeError):
                 df.index = df.index.tz_localize(None)  # type: ignore[union-attr]
-            except (TypeError, AttributeError):
-                pass
 
             # Remove duplicate dates (can happen across pagination pages)
             df = cast(pd.DataFrame, df[~df.index.duplicated(keep="first")])
@@ -166,12 +165,12 @@ class PolygonProvider(DataProvider):
 
         except requests.RequestException as e:
             logger.error(f"Network error fetching {symbol} from Polygon: {e}")
-            raise DataFetchError(symbol, self.name, str(e))
+            raise DataFetchError(symbol, self.name, str(e)) from e
         except DataFetchError:
             raise
         except Exception as e:
             logger.error(f"Failed to fetch daily data for {symbol}: {e}")
-            raise DataFetchError(symbol, self.name, str(e))
+            raise DataFetchError(symbol, self.name, str(e)) from e
 
     def health_check(self) -> bool:
         """Check if Polygon.io API is accessible.

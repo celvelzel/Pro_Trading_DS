@@ -1,11 +1,24 @@
 """Typed portfolio risk tool with explicit point-in-time historical prices."""
 from __future__ import annotations
+
 from datetime import date
 from typing import Literal
-from pydantic import Field, model_validator, model_serializer
+
+from pydantic import Field, model_serializer, model_validator
+
 from lobster_quant.src.core.portfolio_risk import PortfolioRiskAnalyzer
-from .portfolio_snapshot import (StrictModel, UTCDateTime, Symbol, Currency, PositiveAmount,
-                                 Amount, SnapshotOutput, NonBlank, SymbolMap)
+
+from .portfolio_snapshot import (
+    Amount,
+    Currency,
+    NonBlank,
+    PositiveAmount,
+    SnapshotOutput,
+    StrictModel,
+    Symbol,
+    SymbolMap,
+    UTCDateTime,
+)
 from .registry import ToolSpec
 
 
@@ -98,7 +111,7 @@ def calculate_portfolio_risk(payload: RiskInput) -> RiskOutput:
         return RiskOutput(status="insufficient_data", reasons=("snapshot_not_valued",))
     record = snapshot.snapshot
     # Revalue the record, so callers cannot forge market_values or use an old-valued wrapper.
-    from .portfolio_snapshot import get_portfolio_snapshot, SnapshotInput
+    from .portfolio_snapshot import SnapshotInput, get_portfolio_snapshot
     checked = get_portfolio_snapshot(SnapshotInput(snapshot_id=record.snapshot_id, as_of=payload.as_of,
         max_age_seconds=payload.max_quote_age_seconds if payload.max_quote_age_seconds is not None else 86400), lambda _:record)
     if checked.status != "ok":

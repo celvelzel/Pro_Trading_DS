@@ -1,13 +1,14 @@
 """Disposable migration ownership checks; never use an application database."""
 import os
-from pathlib import Path
 import subprocess
 import sys
-from sqlalchemy import create_engine, inspect, text
-from sqlalchemy.schema import CreateTable
-from sqlalchemy.dialects import postgresql
+from pathlib import Path
+
 from db.base import Base
 from db.models import FinancialRun  # noqa: F401
+from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.dialects import postgresql
+from sqlalchemy.schema import CreateTable
 
 ROOT = Path(__file__).resolve().parents[2]
 FINANCIAL = {'financial_runs', 'financial_invocations', 'financial_artifacts', 'financial_relations', 'financial_datasets'}

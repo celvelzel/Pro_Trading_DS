@@ -55,11 +55,11 @@ from .rules import (
 from .runtime import SpecialistInvoker, WorkflowRegistry, financial_tool_registry, workflow_registry
 
 
-class _NoClaim(Exception):
+class _NoClaimError(Exception):
     """Rollback a duplicate/no-op delivery without changing its persisted version."""
 
 
-class _ExistingRelation(Exception):
+class _ExistingRelationError(Exception):
     def __init__(self, snapshot):
         self.snapshot = snapshot
 
@@ -153,13 +153,13 @@ class FinancialMASDispatcher:
                 self._event(session, run, meta, 'mas.retry_linked', {'parent_run_id': _retry_parent_id})
             try:
                 session.commit()
-            except IntegrityError:
+            except IntegrityError as exc:
                 session.rollback()
                 existing = session.scalar(select(FinancialRun).where(FinancialRun.conversation_id == conversation_id, FinancialRun.idempotency_key == idempotency_key))
                 if existing is None or existing.creation_inputs != creation_inputs:
-                    raise FinancialConflict('concurrent creation conflict')
+                    raise FinancialConflict('concurrent creation conflict') from exc
                 if _retry_parent_id is not None and session.get(AgentRun, existing.run_id).parent_run_id != _retry_parent_id:
-                    raise FinancialConflict('concurrent retry key conflict')
+                    raise FinancialConflict('concurrent retry key conflict') from exc
                 return self._detach(session, session.get(AgentRun, existing.run_id))
             return self._detach(session, run)
 
@@ -337,7 +337,7 @@ class FinancialMASDispatcher:
                 if existing:
                     if (existing.source_run_id, existing.target_run_id, existing.relation_type, existing.envelope) != (source_run_id, target_run_id, relation_type, data):
                         raise FinancialConflict('relation key has different payload')
-                    raise _ExistingRelation(self._relation_snapshot(existing))
+                    raise _ExistingRelationError(self._relation_snapshot(existing))
                 if source.status in TERMINAL and envelope and envelope.message_type.endswith('_REQUEST'):
                     raise FinancialConflict('terminal run cannot issue new requests')
                 if envelope:
@@ -369,7 +369,7 @@ class FinancialMASDispatcher:
                     {'relation_id': row.id, 'target_run_id': target_run_id, 'relation_type': relation_type})
                 result = self._relation_snapshot(row)
             return result
-        except _ExistingRelation as existing:
+        except _ExistingRelationError as existing:
             return existing.snapshot
 
     @staticmethod
@@ -461,9 +461,9 @@ class FinancialMASDispatcher:
         try:
             with self._mutation(run_id, cross_lock=guarded, authorization_check=guarded) as (session, run, meta):
                 if run.status in TERMINAL or run.status in {'paused', 'waiting_user'}:
-                    raise _NoClaim()
+                    raise _NoClaimError()
                 if meta.claim_token and meta.lease_until and aware(meta.lease_until) > self.clock():
-                    raise _NoClaim()
+                    raise _NoClaimError()
                 deadline = admitted_deadline(self, session, run, meta)
                 if deadline is not None and deadline <= self.clock():
                     self._expire(session, run, meta)
@@ -498,7 +498,7 @@ class FinancialMASDispatcher:
             raise
         except FinancialExecutionExpired:
             self._expire_owned(run_id, token)
-        except _NoClaim:
+        except _NoClaimError:
             pass
         except FinancialConflict:
             # Cancel/pause/concurrent delivery owns the result now; stale worker cannot write.
@@ -509,7 +509,7 @@ class FinancialMASDispatcher:
                     if guarded:
                         deadline = admitted_deadline(self, session, run, meta)
                         if deadline is not None and deadline <= self.clock():
-                            raise FinancialExecutionExpired('admitted REQUEST deadline exhausted')
+                            raise FinancialExecutionExpired('admitted REQUEST deadline exhausted') from exc
                     run.status = 'failed'
                     run.error_code = getattr(exc, 'code', 'financial_execution_failed')
                     self._stop_clock(meta)

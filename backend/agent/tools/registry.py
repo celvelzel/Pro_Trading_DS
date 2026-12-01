@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable, Type
+from typing import Any
 
 from pydantic import BaseModel
-
 
 ToolHandler = Callable[[BaseModel], BaseModel | dict[str, Any]]
 
@@ -16,8 +16,8 @@ class ToolSpec:
     name: str
     version: str
     description: str
-    input_model: Type[BaseModel]
-    output_model: Type[BaseModel]
+    input_model: type[BaseModel]
+    output_model: type[BaseModel]
     handler: ToolHandler
     read_only: bool = True
     side_effect: bool = False

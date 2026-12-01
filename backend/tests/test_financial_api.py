@@ -6,16 +6,21 @@ import sys
 from pathlib import Path
 
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select, func
-from sqlalchemy.orm import sessionmaker
-
 from agent.financial_demo import DEMO_AS_OF, DEMO_SNAPSHOT_ID
 from api.routes import financial
 from db.base import Base
-from db.models import (Conversation, AgentRun, AgentEvent, FinancialRun,
-    FinancialArtifact, FinancialInvocation)
+from db.models import (
+    AgentEvent,
+    AgentRun,
+    Conversation,
+    FinancialArtifact,
+    FinancialInvocation,
+    FinancialRun,
+)
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, func, select
+from sqlalchemy.orm import sessionmaker
 from workers import agent_tasks
 
 
@@ -39,16 +44,16 @@ def api(tmp_path, monkeypatch):
 
 
 def body(workflow='combined', mode='auto', key='run'):
-    result = dict(conversation_id='c', idempotency_key=key, mode=mode)
+    result = {'conversation_id': 'c', 'idempotency_key': key, 'mode': mode}
     if workflow != 'portfolio':
-        result['market'] = dict(symbol='MU', sector_benchmark='SOXX', as_of=DEMO_AS_OF.isoformat())
+        result['market'] = {'symbol': 'MU', 'sector_benchmark': 'SOXX', 'as_of': DEMO_AS_OF.isoformat()}
     if workflow != 'market':
-        result['portfolio'] = dict(portfolio_snapshot_id=DEMO_SNAPSHOT_ID,
-            as_of=DEMO_AS_OF.isoformat(), user_constraints={'max_weight_by_symbol': {'MU': .25}})
+        result['portfolio'] = {'portfolio_snapshot_id': DEMO_SNAPSHOT_ID,
+            'as_of': DEMO_AS_OF.isoformat(), 'user_constraints': {'max_weight_by_symbol': {'MU': .25}}}
     return result
 
 
-ENDPOINTS = dict(market='market-investigations', portfolio='portfolio-reviews', combined='combined-reviews')
+ENDPOINTS = {'market': 'market-investigations', 'portfolio': 'portfolio-reviews', 'combined': 'combined-reviews'}
 
 
 def create(client, workflow='combined', **kwargs):
@@ -131,18 +136,29 @@ def test_invalid_creation_rejected_before_writes(api, case):
     payload = body()
     endpoint = 'combined-reviews'
     expected = 422
-    if case == 'wrong_scope': payload['market']['symbol'] = 'OTHER'
-    elif case == 'market_hops': payload['market_budget'] = {'max_hops': 0}
-    elif case == 'portfolio_hops': payload['portfolio_budget'] = {'max_hops': 0}
-    elif case == 'wrong_snapshot': payload['portfolio']['portfolio_snapshot_id'] = 'real-holdings'
+    if case == 'wrong_scope':
+        payload['market']['symbol'] = 'OTHER'
+    elif case == 'market_hops':
+        payload['market_budget'] = {'max_hops': 0}
+    elif case == 'portfolio_hops':
+        payload['portfolio_budget'] = {'max_hops': 0}
+    elif case == 'wrong_snapshot':
+        payload['portfolio']['portfolio_snapshot_id'] = 'real-holdings'
     elif case == 'wrong_time':
         payload['market']['as_of'] = payload['portfolio']['as_of'] = '2026-09-28T20:05:00Z'
-    elif case == 'direct_artifact': payload['portfolio']['market_artifact_id'] = 'forged'
-    elif case == 'wrong_endpoint': endpoint = 'market-investigations'
-    elif case == 'extra_profile': payload['execution_profile'] = 'live'
-    elif case == 'market_counter': payload['market_budget'] = {'model_calls': 1}
-    elif case == 'portfolio_counter': payload['portfolio_budget'] = {'model_calls': 1}
-    else: payload['conversation_id'] = 'missing'; expected = 404
+    elif case == 'direct_artifact':
+        payload['portfolio']['market_artifact_id'] = 'forged'
+    elif case == 'wrong_endpoint':
+        endpoint = 'market-investigations'
+    elif case == 'extra_profile':
+        payload['execution_profile'] = 'live'
+    elif case == 'market_counter':
+        payload['market_budget'] = {'model_calls': 1}
+    elif case == 'portfolio_counter':
+        payload['portfolio_budget'] = {'model_calls': 1}
+    else:
+        payload['conversation_id'] = 'missing'
+        expected = 404
     response = client.post('/api/financial/' + endpoint, json=payload)
     assert response.status_code == expected, response.text
     with sessions() as session:
@@ -222,7 +238,8 @@ def test_both_cancel_directions_reconcile_peer_without_approval(api, monkeypatch
         assert any(r['envelope'].get('message_type') == 'SYSTEM_UNAVAILABLE' for r in dispatcher.relations(peer))
         assert 'SYSTEM_UNAVAILABLE' in result(client, peer)['limitations']
         assert 'SYSTEM_UNAVAILABLE' not in result(client, own)['limitations']
-        if mode == 'auto': assert 'market_evidence_unavailable' in result(client, peer)['limitations']
+        if mode == 'auto':
+            assert 'market_evidence_unavailable' in result(client, peer)['limitations']
     else:
         assert 'SYSTEM_UNAVAILABLE' not in result(client, peer)['limitations']
     with api[1]() as session:
@@ -311,12 +328,18 @@ def test_result_rejects_corrupt_or_foreign_artifact_ownership(api, field):
     run_id = created['market_run_id']
     with sessions() as session:
         row = session.scalar(select(FinancialArtifact).where(FinancialArtifact.run_id == run_id))
-        if field == 'run_id': row.run_id = 'other'
-        elif field == 'mas_kind': row.mas_kind = 'portfolio_rebalance'
-        elif field == 'schema_version': row.schema_version = 2
-        elif field == 'conversation_id': row.conversation_id = 'other'
-        elif field == 'as_of': row.as_of = DEMO_AS_OF.replace(day=28)
-        else: row.payload = {**row.payload, 'producing_run_id': 'other'}
+        if field == 'run_id':
+            row.run_id = 'other'
+        elif field == 'mas_kind':
+            row.mas_kind = 'portfolio_rebalance'
+        elif field == 'schema_version':
+            row.schema_version = 2
+        elif field == 'conversation_id':
+            row.conversation_id = 'other'
+        elif field == 'as_of':
+            row.as_of = DEMO_AS_OF.replace(day=28)
+        else:
+            row.payload = {**row.payload, 'producing_run_id': 'other'}
         session.commit()
     assert client.get('/api/financial/runs/' + run_id).status_code == 409
 
@@ -464,9 +487,9 @@ def test_pair_worker_restores_from_either_actual_member_id(api):
 
 
 def test_general_api_creation_shape_and_no_redis_behavior_remain_unchanged(api, monkeypatch):
-    from api.routes import agent
-    from agent.orchestrator import AgentOrchestrator
     from agent.llm import ScriptedFakeModel
+    from agent.orchestrator import AgentOrchestrator
+    from api.routes import agent
     client, sessions = api
     monkeypatch.setattr(agent, 'sync_session_factory', sessions)
     monkeypatch.setattr(agent, '_orchestrator', lambda: AgentOrchestrator(sessions, ScriptedFakeModel([])))
@@ -595,9 +618,12 @@ def test_followup_cancel_rejects_wrong_request_authority_before_cas(api, monkeyp
         portfolio_mode='review', market_mode='review')
     with sessions() as session:
         row = session.scalar(select(FinancialRelation).where(FinancialRelation.target_run_id == market))
-        if corruption == 'source': row.source_run_id = 'foreign'
-        elif corruption == 'message': row.envelope = {**row.envelope, 'message_id': 'forged-message'}
-        else: row.source_run_id, row.target_run_id = market, portfolio
+        if corruption == 'source':
+            row.source_run_id = 'foreign'
+        elif corruption == 'message':
+            row.envelope = {**row.envelope, 'message_id': 'forged-message'}
+        else:
+            row.source_run_id, row.target_run_id = market, portfolio
         session.commit()
     before = dispatcher.snapshot(market)
     scheduled = []

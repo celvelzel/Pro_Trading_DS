@@ -7,7 +7,11 @@ from unittest.mock import patch
 
 import pytest
 
-from lobster_quant.src.data.circuit_breaker import CircuitBreaker, CircuitBreakerConfig, CircuitState
+from lobster_quant.src.data.circuit_breaker import (
+    CircuitBreaker,
+    CircuitBreakerConfig,
+    CircuitState,
+)
 
 # Fixed base time for deterministic tests
 BASE_TIME = datetime(2025, 1, 1, 12, 0, 0)

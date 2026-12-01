@@ -15,22 +15,20 @@ The checks are:
 """
 
 import os
-import sys
 from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-)
-sys.path.insert(0, str(REPO_ROOT))
-
-from tools.architecture.check_architecture import (  # noqa: E402
+from tools.architecture.check_architecture import (
     check_cycles,
     check_dependencies,
     check_imports,
     check_layers,
     run,
+)
+
+REPO_ROOT = Path(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 )
 from tools.architecture.module_graph import (  # noqa: E402
     build_graph,
@@ -100,6 +98,7 @@ class TestArchitecture:
         system cannot be asked about it a second time."""
 
         import kombu  # noqa: F401
+
         from tools.architecture.check_architecture import _is_installed
 
         assert _is_installed("kombu")

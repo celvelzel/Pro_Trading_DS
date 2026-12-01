@@ -3,12 +3,12 @@ Lobster Quant - AkShare Provider
 Data provider implementation for A-shares using akshare.
 """
 
-from typing import Optional
+
 import pandas as pd
 
-from .base import DataProvider, DataProviderFactory
 from ...utils.exceptions import DataFetchError, DataProviderError
 from ...utils.logging import get_logger
+from .base import DataProvider, DataProviderFactory
 
 logger = get_logger()
 
@@ -28,10 +28,10 @@ class AkShareProvider(DataProvider):
                 import akshare as ak
 
                 self._ak = ak
-            except ImportError:
+            except ImportError as exc:
                 raise DataProviderError(
                     "akshare package not installed. " "Install with: pip install akshare"
-                )
+                ) from exc
 
     def _normalize_symbol(self, symbol: str) -> str:
         """Normalize A-share symbol to akshare format.
@@ -45,7 +45,7 @@ class AkShareProvider(DataProvider):
         symbol = symbol.upper().replace(".SZ", "").replace(".SH", "")
         return symbol
 
-    def fetch_daily(self, symbol: str, years: int = 3) -> Optional[pd.DataFrame]:
+    def fetch_daily(self, symbol: str, years: int = 3) -> pd.DataFrame | None:
         """Fetch daily OHLCV data for A-shares."""
         try:
             self._ensure_import()
@@ -90,7 +90,7 @@ class AkShareProvider(DataProvider):
 
         except Exception as e:
             logger.error(f"Failed to fetch A-share data for {symbol}: {e}")
-            raise DataFetchError(symbol, self.name, str(e))
+            raise DataFetchError(symbol, self.name, str(e)) from e
 
     def health_check(self) -> bool:
         """Check if AkShare API is accessible."""

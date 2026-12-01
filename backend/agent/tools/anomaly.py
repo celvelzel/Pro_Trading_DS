@@ -1,9 +1,20 @@
 """History-backed read-only anomaly tool."""
 from typing import Literal
+
 from pydantic import Field
+
 from lobster_quant.src.analysis.market_anomaly import calculate_market_anomaly as calculate_metrics
+
 from ..schemas import Citation
-from .market_history import MarketHistoryInput, MarketDependencies, StrictModel, Symbol, UTC, get_market_history, stable_ref
+from .market_history import (
+    UTC,
+    MarketDependencies,
+    MarketHistoryInput,
+    StrictModel,
+    Symbol,
+    get_market_history,
+    stable_ref,
+)
 from .registry import ToolRegistry, ToolSpec
 
 
@@ -35,7 +46,7 @@ def calculate_market_anomaly(payload: MarketAnomalyInput, dependencies: MarketDe
     metrics = calculate_metrics([str(b.session_date) for b in bars], [b.close for b in bars], [b.volume for b in bars], [str(b.session_date) for b in bbars], [b.close for b in bbars])
     limitations = history.limitations + metrics.pop("limitations")
     if history.gaps:
-        metrics = {key: None for key in metrics}
+        metrics = dict.fromkeys(metrics)
         limitations.append("Metrics withheld across missing/suspended sessions")
     if benchmark and (benchmark.gaps or benchmark.status == "unavailable" or benchmark.series is None or history.series is None or benchmark.series.currency != history.series.currency):
         metrics["excess_return_pct"] = metrics["relative_strength"] = None

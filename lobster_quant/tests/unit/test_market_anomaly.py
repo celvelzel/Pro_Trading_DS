@@ -1,4 +1,5 @@
 import pytest
+
 from lobster_quant.src.analysis.market_anomaly import calculate_market_anomaly
 
 

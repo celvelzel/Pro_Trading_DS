@@ -1,10 +1,15 @@
 """Additive financial API DTOs; domain contracts remain the authority."""
 from datetime import datetime
 from typing import Annotated, Literal
-from pydantic import Field, model_validator
+
 from agent.integration import CrossMASRequest
-from agent.shared import (FinancialModel, ArtifactRef, MarketInvestigationArtifact,
-    PortfolioProposalArtifact)
+from agent.shared import (
+    ArtifactRef,
+    FinancialModel,
+    MarketInvestigationArtifact,
+    PortfolioProposalArtifact,
+)
+from pydantic import Field, model_validator
 
 
 class FinancialRunSummary(FinancialModel):

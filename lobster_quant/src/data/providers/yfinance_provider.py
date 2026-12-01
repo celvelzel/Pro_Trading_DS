@@ -4,14 +4,14 @@ Data provider implementation using yfinance.
 """
 
 import warnings
-from typing import Optional
+
 import pandas as pd
 import yfinance as yf
 
-from .base import DataProvider, DataProviderFactory
-from ..models import OptionsData
 from ...utils.exceptions import DataFetchError
 from ...utils.logging import get_logger
+from ..models import OptionsData
+from .base import DataProvider, DataProviderFactory
 
 logger = get_logger()
 
@@ -22,7 +22,7 @@ class YFinanceProvider(DataProvider):
     def __init__(self, timeout: int = 10):
         super().__init__(name="yfinance", timeout=timeout)
 
-    def fetch_daily(self, symbol: str, years: int = 3) -> Optional[pd.DataFrame]:
+    def fetch_daily(self, symbol: str, years: int = 3) -> pd.DataFrame | None:
         """Fetch daily OHLCV data from Yahoo Finance."""
         try:
             with warnings.catch_warnings():
@@ -46,9 +46,9 @@ class YFinanceProvider(DataProvider):
 
         except Exception as e:
             logger.error(f"Failed to fetch daily data for {symbol}: {e}")
-            raise DataFetchError(symbol, self.name, str(e))
+            raise DataFetchError(symbol, self.name, str(e)) from e
 
-    def fetch_options(self, symbol: str) -> Optional[OptionsData]:
+    def fetch_options(self, symbol: str) -> OptionsData | None:
         """Fetch options chain data."""
         try:
             with warnings.catch_warnings():

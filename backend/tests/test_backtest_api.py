@@ -1,23 +1,12 @@
 """
 Tests for Backtest API endpoints.
 """
+from datetime import datetime
+from unittest.mock import MagicMock, patch
+
 import pytest
 from fastapi.testclient import TestClient
-from unittest.mock import patch, MagicMock
-from datetime import datetime
-
-import sys
-import os
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-# Ensure lobster_quant is importable
-lobster_quant_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lobster_quant")
-if os.path.exists(lobster_quant_path):
-    sys.path.insert(0, lobster_quant_path)
-
 from main import app
-
 
 client = TestClient(app)
 
@@ -445,7 +434,6 @@ class TestExistingBacktest:
         mock_stock_data, mock_backtest_result
     ):
         """Test successful backtest run."""
-        import pandas as pd
 
         # Setup mocks
         mock_data_engine = MagicMock()

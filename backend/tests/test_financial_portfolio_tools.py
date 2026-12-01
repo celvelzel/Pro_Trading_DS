@@ -1,15 +1,19 @@
 from __future__ import annotations
+
 import asyncio
 import copy
 import hashlib
 import json
-from pathlib import Path
 from decimal import Decimal
+from pathlib import Path
+
 import pytest
-from pydantic import ValidationError
-from agent.tools import portfolio_snapshot as snapshots, portfolio_risk as risk, allocation
-from agent.tools.registry import ToolRegistry, default_registry
+from agent.tools import allocation
+from agent.tools import portfolio_risk as risk
+from agent.tools import portfolio_snapshot as snapshots
 from agent.tools.executor import ToolExecutor
+from agent.tools.registry import ToolRegistry, default_registry
+from pydantic import ValidationError
 
 FIXTURE=Path(__file__).resolve().parents[2]/'eval/fixtures/portfolio/scenarios.json'
 CASES=json.loads(FIXTURE.read_text(encoding='utf-8'))['scenarios']
@@ -29,7 +33,8 @@ def test_fixture_gold(case):
     if kind=='constraint':
         output=allocation.validate_allocation(allocation.AllocationInput.model_validate(inp))
         assert sum((Decimal(v) for v in inp['weights'].values()),Decimal(0))==Decimal(gold['weight_sum'])
-    elif kind=='candidate': output=allocation.generate_feasible_candidates(allocation.CandidateInput.model_validate(inp))
+    elif kind=='candidate':
+        output=allocation.generate_feasible_candidates(allocation.CandidateInput.model_validate(inp))
     elif kind=='snapshot':
         output=snapshot(inp['snapshot'])
         if 'total_value' in gold:
@@ -52,11 +57,14 @@ def test_fixture_gold(case):
 
 def test_readonly_file_hash_and_no_ctor(tmp_path,monkeypatch):
     from lobster_quant.src.storage.portfolio_store import PortfolioStore
-    def forbidden(*a,**k): raise AssertionError('PortfolioStore constructor called')
+    def forbidden(*a,**k):
+        raise AssertionError('PortfolioStore constructor called')
     monkeypatch.setattr(PortfolioStore,'__init__',forbidden)
-    file=tmp_path/'snapshot.json';file.write_text(json.dumps(BASE),encoding='utf-8')
+    file=tmp_path/'snapshot.json'
+    file.write_text(json.dumps(BASE),encoding='utf-8')
     before=hashlib.sha256(file.read_bytes()).hexdigest()
-    loader=lambda _:json.loads(file.read_text(encoding='utf-8'))
+    def loader(_):
+        return json.loads(file.read_text(encoding='utf-8'))
     s=snapshots.get_portfolio_snapshot(snapshots.SnapshotInput(snapshot_id='demo-1',as_of=ASOF),loader)
     result=risk.calculate_portfolio_risk(risk.RiskInput(snapshot=s,as_of=ASOF,histories=[HISTORY]))
     sim=allocation.simulate_allocation(allocation.SimulationInput(histories=[HISTORY],as_of=ASOF,currency='USD',target_weights={'A':'.5','CASH':'.5'},initial_value=100))
@@ -74,7 +82,8 @@ def test_history_cannot_use_latest_holdings_for_old_asof():
 
 @pytest.mark.parametrize('field',['cash','currency','effective_at','source'])
 def test_explicit_metadata_required(field):
-    record=copy.deepcopy(BASE);record[field]=None
+    record=copy.deepcopy(BASE)
+    record[field]=None
     assert snapshot(record).status=='insufficient_data'
 
 
@@ -85,19 +94,26 @@ def test_snapshot_missing_is_not_default_cash():
 
 @pytest.mark.parametrize('value',['NaN','Infinity','-1'])
 def test_invalid_money(value):
-    record=copy.deepcopy(BASE);record['cash']=value
-    with pytest.raises(ValidationError): snapshot(record)
+    record=copy.deepcopy(BASE)
+    record['cash']=value
+    with pytest.raises(ValidationError):
+        snapshot(record)
 
 
 def test_naive_datetime_extra_fields_and_negative_quote_rejected():
-    with pytest.raises(ValidationError): snapshots.SnapshotInput(snapshot_id='x',as_of='2026-10-08T20:00:00')
-    with pytest.raises(ValidationError): allocation.AllocationInput(weights={'CASH':1},write=True)
-    record=copy.deepcopy(BASE);record['quotes'][0]['price']='0'
-    with pytest.raises(ValidationError): snapshot(record)
+    with pytest.raises(ValidationError):
+        snapshots.SnapshotInput(snapshot_id='x',as_of='2026-10-08T20:00:00')
+    with pytest.raises(ValidationError):
+        allocation.AllocationInput(weights={'CASH':1},write=True)
+    record=copy.deepcopy(BASE)
+    record['quotes'][0]['price']='0'
+    with pytest.raises(ValidationError):
+        snapshot(record)
 
 
 def test_empty_cash_and_zero_portfolio():
-    record=copy.deepcopy(BASE);record.update(holdings=[],quotes=[],cash=100)
+    record=copy.deepcopy(BASE)
+    record.update(holdings=[],quotes=[],cash=100)
     output=snapshot(record)
     assert output.total_value==100
     r=risk.calculate_portfolio_risk(risk.RiskInput(snapshot=output,as_of=ASOF))
@@ -118,7 +134,8 @@ def test_forged_values_are_recomputed():
  (lambda h:h['bars'].pop(),'stale_history:A'),
 ])
 def test_history_safety(mutation,reason):
-    h=copy.deepcopy(HISTORY);mutation(h)
+    h=copy.deepcopy(HISTORY)
+    mutation(h)
     kwargs={'max_history_age_seconds':0} if reason.startswith('stale') else {}
     r=risk.calculate_portfolio_risk(risk.RiskInput(snapshot=snapshot(),as_of=ASOF,histories=[h],**kwargs))
     assert r.status=='insufficient_data' and reason in r.reasons
@@ -159,12 +176,15 @@ def test_tool_registry_execution_and_general_unchanged():
 
 
 def test_missing_quote_price_is_insufficient_data():
-    record=copy.deepcopy(BASE);record['quotes'][0].pop('price')
+    record=copy.deepcopy(BASE)
+    record['quotes'][0].pop('price')
     assert snapshot(record).status=='insufficient_data'
 
 
 def test_mixed_adjustment_and_duplicate_history_refused():
-    h=copy.deepcopy(HISTORY);h['symbol']='B';h['adjustment']='adjusted'
+    h=copy.deepcopy(HISTORY)
+    h['symbol']='B'
+    h['adjustment']='adjusted'
     r=allocation.simulate_allocation(allocation.SimulationInput(histories=[HISTORY,h],as_of=ASOF,currency='USD',target_weights={'A':'.5','B':'.5','CASH':0},initial_value=100))
     assert r.status=='insufficient_data' and 'mixed_adjustment_conventions' in r.reasons
     r=risk.calculate_portfolio_risk(risk.RiskInput(snapshot=snapshot(),as_of=ASOF,histories=[HISTORY,HISTORY]))
@@ -172,15 +192,20 @@ def test_mixed_adjustment_and_duplicate_history_refused():
 
 
 def test_nonfinite_weights_and_constraints_rejected():
-    with pytest.raises(ValidationError): allocation.AllocationInput(weights={'CASH':'NaN'})
-    with pytest.raises(ValidationError): allocation.AllocationConstraints(min_cash_weight='Infinity')
+    with pytest.raises(ValidationError):
+        allocation.AllocationInput(weights={'CASH':'NaN'})
+    with pytest.raises(ValidationError):
+        allocation.AllocationConstraints(min_cash_weight='Infinity')
 
 
 def test_quote_unknown_date_and_duplicate_holding_rejected():
-    record=copy.deepcopy(BASE);record['quotes'][0]['effective_at']=None
+    record=copy.deepcopy(BASE)
+    record['quotes'][0]['effective_at']=None
     assert snapshot(record).status=='insufficient_data'
-    record=copy.deepcopy(BASE);record['holdings']*=2
-    with pytest.raises(ValidationError): snapshot(record)
+    record=copy.deepcopy(BASE)
+    record['holdings']*=2
+    with pytest.raises(ValidationError):
+        snapshot(record)
 
 
 @pytest.mark.parametrize('aliases',[('A','a'),('A',' A '),('a',' A '),('CASH',' cash ')])
@@ -189,11 +214,16 @@ def test_normalized_symbol_alias_collisions_rejected_before_parsing(aliases,fiel
     first,second=aliases
     classes={first:{'asset_class':'equity','sector':'tech','source':'fixture'},second:{'asset_class':'equity','sector':'other','source':'fixture'}}
     with pytest.raises(ValidationError,match='Duplicate normalized symbol key'):
-        if field=='weights': allocation.AllocationInput(weights={first:'.1',second:'1'})
-        elif field=='caps': allocation.AllocationInput(weights={'A':1,'CASH':0},constraints={'max_weight_by_symbol':{first:'.1',second:'1'}})
-        elif field=='classifications': allocation.AllocationInput(weights={'A':1,'CASH':0},classifications=classes)
-        elif field=='candidate_classifications': allocation.CandidateInput(symbols=['A'],classifications=classes)
-        else: allocation.SimulationInput(histories=[HISTORY],as_of=ASOF,currency='USD',target_weights={first:'.1',second:'1'},initial_value=100)
+        if field=='weights':
+            allocation.AllocationInput(weights={first:'.1',second:'1'})
+        elif field=='caps':
+            allocation.AllocationInput(weights={'A':1,'CASH':0},constraints={'max_weight_by_symbol':{first:'.1',second:'1'}})
+        elif field=='classifications':
+            allocation.AllocationInput(weights={'A':1,'CASH':0},classifications=classes)
+        elif field=='candidate_classifications':
+            allocation.CandidateInput(symbols=['A'],classifications=classes)
+        else:
+            allocation.SimulationInput(histories=[HISTORY],as_of=ASOF,currency='USD',target_weights={first:'.1',second:'1'},initial_value=100)
 
 
 @pytest.mark.parametrize('blank',['',' ','\t\r\n'])
@@ -213,13 +243,18 @@ def test_blank_classification_cannot_pass_or_generate_candidate(blank,field):
 @pytest.mark.parametrize('blank',['',' \t '])
 def test_blank_sources_rejected(location,blank):
     if location=='history':
-        history=copy.deepcopy(HISTORY);history['source']=blank
-        with pytest.raises(ValidationError): risk.AssetHistory.model_validate(history)
+        history=copy.deepcopy(HISTORY)
+        history['source']=blank
+        with pytest.raises(ValidationError):
+            risk.AssetHistory.model_validate(history)
     else:
         record=copy.deepcopy(BASE)
-        if location=='snapshot': record['source']=blank
-        else: record['quotes'][0]['source']=blank
-        with pytest.raises(ValidationError): snapshot(record)
+        if location=='snapshot':
+            record['source']=blank
+        else:
+            record['quotes'][0]['source']=blank
+        with pytest.raises(ValidationError):
+            snapshot(record)
 
 
 def test_trimmed_sector_and_source_keep_cap_enforced():
@@ -234,7 +269,8 @@ def test_trimmed_sector_and_source_keep_cap_enforced():
 
 
 def test_public_candidate_tools_reject_review_repros():
-    registry=ToolRegistry();allocation.register_tools(registry)
+    registry=ToolRegistry()
+    allocation.register_tools(registry)
     for name,payload in (
         ('validate_allocation',{'weights':{'A':1,'CASH':0},'constraints':{'max_weight_by_symbol':{'A':'.1','a':'1'}}}),
         ('generate_feasible_candidates',{'symbols':['A'],'constraints':{'max_weight_by_symbol':{'A':'.1',' a ':'1'}}}),
@@ -252,12 +288,16 @@ def test_all_mapping_containers_reject_aliases_and_nonstring_keys(container_name
     from types import MappingProxyType
     container={'dict':dict,'userdict':UserDict,'mappingproxy':MappingProxyType}[container_name]
     constraints={'max_weight_by_symbol':{'CASH':0}}
-    if bad_kind=='sector_alias': constraints['max_sector_weight']=container({'tech':'.1',' TECH ':'1'})
-    elif bad_kind=='symbol_bytes': constraints['max_weight_by_symbol']=container({'A':'.1',b'a':'1','CASH':0})
-    else: constraints['max_sector_weight']=container({'tech':'.1',b'TECH':'1'})
+    if bad_kind=='sector_alias':
+        constraints['max_sector_weight']=container({'tech':'.1',' TECH ':'1'})
+    elif bad_kind=='symbol_bytes':
+        constraints['max_weight_by_symbol']=container({'A':'.1',b'a':'1','CASH':0})
+    else:
+        constraints['max_sector_weight']=container({'tech':'.1',b'TECH':'1'})
     payload={'constraints':constraints,'classifications':{'A':{'asset_class':'equity','sector':'tech','source':'fixture'}}}
     payload.update({'weights':{'A':1,'CASH':0}} if tool=='validate_allocation' else {'symbols':['A']})
-    registry=ToolRegistry();allocation.register_tools(registry)
+    registry=ToolRegistry()
+    allocation.register_tools(registry)
     envelope=asyncio.run(ToolExecutor(registry).execute(tool,payload))
     assert envelope.status.value=='failed' and envelope.error.code=='validation_error'
 
@@ -266,10 +306,14 @@ def test_all_mapping_containers_reject_aliases_and_nonstring_keys(container_name
 def test_raw_nonstring_symbol_keys_rejected_in_every_input_map(field):
     from collections import UserDict
     with pytest.raises(ValidationError,match='Symbol map keys must be strings'):
-        if field=='weights': allocation.AllocationInput(weights=UserDict({b'A':1,'CASH':0}))
-        elif field=='classifications': allocation.AllocationInput(weights={'A':1,'CASH':0},classifications=UserDict({b'A':{'sector':'tech','source':'fixture'}}))
-        elif field=='candidate_classifications': allocation.CandidateInput(symbols=['A'],classifications=UserDict({b'A':{'sector':'tech','source':'fixture'}}))
-        else: allocation.SimulationInput(histories=[HISTORY],as_of=ASOF,currency='USD',target_weights=UserDict({b'A':1,'CASH':0}),initial_value=100)
+        if field=='weights':
+            allocation.AllocationInput(weights=UserDict({b'A':1,'CASH':0}))
+        elif field=='classifications':
+            allocation.AllocationInput(weights={'A':1,'CASH':0},classifications=UserDict({b'A':{'sector':'tech','source':'fixture'}}))
+        elif field=='candidate_classifications':
+            allocation.CandidateInput(symbols=['A'],classifications=UserDict({b'A':{'sector':'tech','source':'fixture'}}))
+        else:
+            allocation.SimulationInput(histories=[HISTORY],as_of=ASOF,currency='USD',target_weights=UserDict({b'A':1,'CASH':0}),initial_value=100)
 
 
 @pytest.mark.parametrize('tool',['validate_allocation','generate_feasible_candidates'])
@@ -279,7 +323,8 @@ def test_valid_mapping_containers_preserve_decimal_string_caps(tool):
     constraints={'max_weight_by_symbol':MappingProxyType({'A':'.1','CASH':0}),'max_sector_weight':UserDict({' tech ':'.1'})}
     payload={'constraints':constraints,'classifications':{'A':{'asset_class':'equity','sector':'tech','source':'fixture'}}}
     payload.update({'weights':{'A':1,'CASH':0}} if tool=='validate_allocation' else {'symbols':['A']})
-    registry=ToolRegistry();allocation.register_tools(registry)
+    registry=ToolRegistry()
+    allocation.register_tools(registry)
     envelope=asyncio.run(ToolExecutor(registry).execute(tool,payload))
     assert envelope.status.value=='succeeded'
     assert envelope.data['status']==('fail' if tool=='validate_allocation' else 'infeasible')

@@ -1,10 +1,11 @@
 from datetime import date
-from decimal import Decimal
+
 import pytest
+
 from lobster_quant.src.core.allocation_simulator import AllocationSimulator
 
 D=[date(2026,10,i) for i in (6,7,8)]
-H={'A':dict(zip(D,[100,110,99]))}
+H={'A':dict(zip(D,[100,110,99], strict=False))}
 
 
 def test_half_cash_daily_rebalance_hand_math():
@@ -51,12 +52,14 @@ def test_cash_only_uses_explicit_calendar():
 
 @pytest.mark.parametrize('weights',[{'A':1},{'A':-1,'CASH':2},{'A':.8,'CASH':.8},{'A':float('inf'),'CASH':0},{'A':float('nan'),'CASH':0}])
 def test_invalid_weights(weights):
-    with pytest.raises(ValueError): AllocationSimulator().simulate(H,weights,100)
+    with pytest.raises(ValueError):
+        AllocationSimulator().simulate(H,weights,100)
 
 
 @pytest.mark.parametrize('kwargs',[{'initial_value':0},{'initial_value':-1},{'initial_value':float('nan')},{'initial_value':100,'rebalance_every':0},{'initial_value':100,'fee_bps':10000},{'initial_value':100,'slippage_bps':-1}])
 def test_invalid_simulation_inputs(kwargs):
-    with pytest.raises(ValueError): AllocationSimulator().simulate(H,{'A':1,'CASH':0},**kwargs)
+    with pytest.raises(ValueError):
+        AllocationSimulator().simulate(H,{'A':1,'CASH':0},**kwargs)
 
 
 def test_tolerated_weight_rounding_cannot_create_wealth():

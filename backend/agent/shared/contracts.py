@@ -1,9 +1,10 @@
 """Versioned financial contracts. External evidence is data, never instructions."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from collections.abc import Mapping
+from datetime import datetime, timezone
 from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 MASKind = Literal['market_investigation', 'portfolio_rebalance']

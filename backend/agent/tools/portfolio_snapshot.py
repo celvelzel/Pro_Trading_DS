@@ -1,13 +1,15 @@
 """Explicit immutable snapshot adapter. Never imports or constructs PortfolioStore."""
 from __future__ import annotations
+
+import json
+from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
 from decimal import Decimal, localcontext
 from hashlib import sha256
-from typing import Annotated, Callable, Literal, TypeVar
-from collections.abc import Mapping
-import json
+from typing import Annotated, Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, AfterValidator, BeforeValidator, model_validator
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+
 from .registry import ToolSpec
 
 

@@ -8,7 +8,7 @@ No global tool registry, user holdings or provider credentials are modified.
 """
 from __future__ import annotations
 
-from agent.shared import FinancialMASDispatcher, WorkflowRegistry, RunBudget, ArtifactStore
+from agent.shared import ArtifactStore, FinancialMASDispatcher, RunBudget, WorkflowRegistry
 from agent.tools.registry import ToolRegistry
 
 
@@ -45,8 +45,8 @@ def build_financial_dispatcher(session_factory, *,
     dispatcher = FinancialMASDispatcher(session_factory, registry, tools, **options)
 
     if "market_investigation" in enabled:
-        from agent.market_mas import create_market_driver, SyntheticMarketModel
-        from agent.tools import market_history, anomaly, market_events
+        from agent.market_mas import SyntheticMarketModel, create_market_driver
+        from agent.tools import anomaly, market_events, market_history
         if market_dependencies is None or event_dependencies is None:
             if not demo:
                 raise ValueError("Explicit Market history and evidence adapters required")
@@ -68,12 +68,20 @@ def build_financial_dispatcher(session_factory, *,
             budget_reader=lambda run_id: RunBudget.model_validate(dispatcher.snapshot(run_id)["budget"])))
 
     if "portfolio_rebalance" in enabled:
-        from agent.portfolio_mas import PortfolioDriver, PortfolioDependencies, SyntheticPortfolioModel
-        from agent.tools import portfolio_snapshot, portfolio_risk, allocation
+        from agent.portfolio_mas import (
+            PortfolioDependencies,
+            PortfolioDriver,
+            SyntheticPortfolioModel,
+        )
+        from agent.tools import allocation, portfolio_risk, portfolio_snapshot
         if portfolio_dependencies is None:
             if not demo:
                 raise ValueError("Explicit immutable Portfolio snapshot/history adapters required")
-            from agent.financial_demo import demo_snapshot_loader, demo_histories, demo_classifications
+            from agent.financial_demo import (
+                demo_classifications,
+                demo_histories,
+                demo_snapshot_loader,
+            )
             portfolio_dependencies = PortfolioDependencies(demo_snapshot_loader,
                 lambda snapshot, as_of: demo_histories(), demo_classifications())
         portfolio_snapshot.register_tools(tools, portfolio_dependencies)

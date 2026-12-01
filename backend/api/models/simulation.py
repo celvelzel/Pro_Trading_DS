@@ -1,5 +1,5 @@
 """Simulation API Models."""
-from typing import List, Optional
+
 from pydantic import BaseModel, Field
 
 
@@ -21,21 +21,21 @@ class SimulatedTradeResponse(BaseModel):
     symbol: str
     entryDate: str
     entryPrice: float
-    exitDate: Optional[str] = None
-    exitPrice: Optional[float] = None
+    exitDate: str | None = None
+    exitPrice: float | None = None
     shares: int
     status: str
-    pnl: Optional[float] = None
-    pnlPercent: Optional[float] = None
+    pnl: float | None = None
+    pnlPercent: float | None = None
 
 
 class DailySnapshotResponse(BaseModel):
     """Daily snapshot response."""
     date: str
     strategyId: str
-    selectedStocks: List[dict]
-    openTrades: List[dict]
-    closedTrades: List[dict]
+    selectedStocks: list[dict]
+    openTrades: list[dict]
+    closedTrades: list[dict]
     portfolioValue: float
     cash: float
     invested: float
@@ -45,11 +45,11 @@ class SimulationResultResponse(BaseModel):
     """Simulation result response."""
     timestamp: str
     market: str
-    strategyId: Optional[str] = None
-    strategyName: Optional[str] = None
+    strategyId: str | None = None
+    strategyName: str | None = None
     status: str
-    snapshot: Optional[DailySnapshotResponse] = None
-    error: Optional[str] = None
+    snapshot: DailySnapshotResponse | None = None
+    error: str | None = None
 
 
 class PerformanceResponse(BaseModel):

@@ -3,11 +3,11 @@ In-memory response cache with TTL support and LRU eviction.
 No external dependencies — uses OrderedDict + time.time().
 """
 
-import time
 import hashlib
 import logging
+import time
 from collections import OrderedDict
-from typing import Any, Optional
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +48,7 @@ def get_stats() -> dict[str, dict[str, int]]:
     return stats
 
 
-def get_hit_rate(namespace: Optional[str] = None) -> float:
+def get_hit_rate(namespace: str | None = None) -> float:
     """Return overall or per-namespace cache hit rate (0.0 – 1.0).
 
     Args:
@@ -75,7 +75,7 @@ def _namespace(namespace: str) -> OrderedDict[str, tuple[float, Any]]:
     return _store[namespace]
 
 
-def cache_get(namespace: str, key: str, ttl: float) -> Optional[Any]:
+def cache_get(namespace: str, key: str, ttl: float) -> Any | None:
     """Get a cached value if it exists and hasn't expired.
 
     Moves accessed entries to the end (most-recently-used) for LRU eviction.
@@ -133,7 +133,7 @@ def cache_set(namespace: str, key: str, value: Any) -> None:
     ns[key] = (time.time(), value)
 
 
-def cache_clear(namespace: Optional[str] = None) -> int:
+def cache_clear(namespace: str | None = None) -> int:
     """Clear cache entries.
 
     Args:
@@ -174,7 +174,7 @@ def make_params_hash(**kwargs) -> str:
     return hashlib.md5(param_str.encode()).hexdigest()[:8]
 
 
-def make_cache_key(symbol: str, period: Optional[str] = None) -> str:
+def make_cache_key(symbol: str, period: str | None = None) -> str:
     """Build a deterministic cache key from symbol and optional period.
 
     Args:

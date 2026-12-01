@@ -1,6 +1,5 @@
 """Fresh queue processes must preserve durable intent and admitted deadlines."""
 import pytest
-
 from tests.test_financial_bootstrap import process
 
 

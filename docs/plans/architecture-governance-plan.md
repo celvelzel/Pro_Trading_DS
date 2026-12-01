@@ -189,10 +189,11 @@ D1 纳入 B08 的独立期权切片。先由量化负责人提供带单位、来
 | B09 General 作业与 RAG | 验收通过 | 045898c | `services/compute_queue.enqueue_backtest_job` 成为投递作业的唯一入口；`agent.tools.backtest` 不再 import worker 层；跨层例外从 `cycle_baseline.json` 删除 | Celery 任务名保持 `backend.workers.*`（线上标识，非导入路径） |
 | B10 金融执行边界 | 验收通过 | 151ff49 | 纯规则下沉为 `agent/shared/rules.py` 叶子模块；`cross_admission`、`artifact_store` 不再回头 import dispatch；门禁区分类型边与运行边 | 运行期依赖环清零；类型边仍单独可见 |
 | CI 门禁自检 | 验收通过 | 3219bf9 | 架构检查曾把已导入的 `kombu` 判为缺失（kombu 装载时替换自身模块对象且不留 `__spec__`），改为先查 `sys.modules`；契约测试补回归用例 | 门禁自身不再产生假阳性 |
-| Ruff 域收紧 | 验收通过 | 71b1a87 | 棘轮改为按域记账；`tools`、`backend/{db,rag,services,workers,observability,migrations}` 与 `backend/main.py` 归零；全库 1327 → 1277 | `backend/api`、`backend/agent`、`backend/tests`、`lobster_quant/*` 保留记录数 |
+| Ruff 域收紧 | 验收通过 | 71b1a87 | 棘轮改为按域记账；`tools`、`backend/{db,rag,services,workers,observability,migrations}` 与 `backend/main.py` 归零；全库 1327 → 1277 | 剩余五个域由 `Lint 全域归零` 一批收尾 |
 | 部署依赖修复 | 验收通过 | 9e7aab4 | 镜像缺 `greenlet`（`SQLAlchemy` 未装 `[asyncio]` 扩展），容器内迁移与 API 均无法启动；补扩展后五段迁移、API ready 与一次投递回放在独立 Compose 项目中通过 | CI 安装脚本读同一份 requirements，backend job 同样受益 |
 | ADR-0006 | 已记录 | 5df4dc7 / 文档 | 模块身份唯一化写成长期约束：`lobster_quant.src.*` 为量化包唯一名，backend 内部模块用 `db.*`/`workers.*` 等唯一名 | 复评条件：部署不再把仓库根目录放入 Python path，或量化包改为正式发行 |
 | 量化包重新打包 | 验收通过 | 6c5e156 | wheel 顶层只有 `lobster_quant` 与 dist-info，63 个模块都在 `lobster_quant/src/**` 下；装入独立 venv 后 `import src` 报 `ModuleNotFoundError`，`lobster_quant.src.config.scoring` 可深导入；editable 安装同样只暴露 `lobster_quant` | hatchling 不支持改写路径前缀的软链接，editable 安装改为指向仓库根目录 |
+| Lint 全域归零 | 验收通过 | 本批 | 1277 → 0；五个域的棘轮基线全部记 0，新增告警即失败 | 模型字段的 camelCase 名称属于线上契约，按例外放行 |
 | B12 收敛复审 | 进行中 | — | 本轮复审对照新旧权威来源与删除清单 | 剩余事项见 D1–D6 与本表下方的任务池 |
 
 每一行保存日期、所有者、状态、基线/交付 SHA、已删实现、测试证据、遗留风险及下个可领事项。状态使用“待领取 / 进行中 / 待决策 / 验收通过 / 已回退”。ADR 记录上下文、选择及替代方案、受影响的调用者和存量数据、迁移/回退、验证证据与重新评估条件。任务池新项需包含最小复现、影响、复杂度来源和完成判据；仅因文件很长或命名不整齐的条目先不排期。
@@ -207,7 +208,7 @@ D1 纳入 B08 的独立期权切片。先由量化负责人提供带单位、来
 | 前端 lint | `npm run lint` | 0 errors、1 warning（TanStack Virtual 既有告警） |
 | 前端类型 | `npx --no-install tsc --noEmit` | 通过 |
 | 架构门禁 | `python -m tools.architecture.check_architecture` | 通过；运行期依赖环 0、跨层例外 0 |
-| Lint 棘轮 | `python tools/ci/check_ruff_baseline.py` | 1277 条 / 5 个域，与记录一致 |
+| Lint 棘轮 | `python tools/ci/check_ruff_baseline.py` | 0 条 / 5 个域，与记录一致 |
 | 迁移（SQLite） | `alembic upgrade head` | 五段通过 |
 | 真实服务 | 独立 Compose 项目 `pro_trading_gov` | PostgreSQL 五段迁移通过；API `/api/health/ready` 200；两个 Worker 各可见 6 个任务名；一次投递回放成功 |
 | 打包产物 | `python tools/ci/check_packaged_names.py` | wheel 只发布 `lobster_quant`；模块全部位于 `lobster_quant/src/**`；安装后 `import src` 失败 |
@@ -220,9 +221,10 @@ D1 纳入 B08 的独立期权切片。先由量化负责人提供带单位、来
 | 任务 | 状态 | 最小复现 | 影响 | 复杂度来源 | 完成判据 |
 |---|---|---|---|---|---|
 | 量化包重新打包 | 验收通过 | 在 `lobster_quant/` 执行 `pip install -e .` 后 `import src` 仍可用 | 顶层 `src` 占用全局命名空间，旧模块身份仍可被误用 | 项目目录名与包名同层，hatchling 自动探测选中了 `src` | 已达成：wheel 与 editable 安装都只暴露 `lobster_quant`；`tools/ci/check_packaged_names.py` 进入 CI 的 architecture job |
-| Ruff 剩余域收紧 | 待领取 | `python tools/ci/check_ruff_baseline.py` 报 `backend/api` 432、`backend/agent` 122、`backend/tests` 487、`lobster_quant/src` 216、`lobster_quant/tests` 20 | 这五处仍不能作为硬门禁 | 历史代码未按当前规则集整理；`lobster_quant/src` 大量 `from .contracts import *` 造成 F405 噪声 | 逐域降到 0；先消 star import，再消命名与现代化告警 |
+| Ruff 剩余域收紧 | 验收通过 | `python tools/ci/check_ruff_baseline.py` 报 `backend/api` 432、`backend/agent` 122、`backend/tests` 487、`lobster_quant/src` 216、`lobster_quant/tests` 20 | 这五处仍不能作为硬门禁 | 历史代码未按当前规则集整理；`lobster_quant/src` 大量 `from .contracts import *` 造成 F405 噪声 | 逐域降到 0；先消 star import，再消命名与现代化告警 |
 | Streamlit 旧 UI 去留 | 待决策 | `lobster_quant/src/ui` 只被自身引用，无后端与前端调用方 | 镜像体积随 streamlit 增长，且与 React 前端功能重叠 | 旧入口尚未完成退役确认 | 产品确认后删除或写明保留范围与复查条件，并处理 streamlit 依赖声明；并入 D5 |
 | Playwright 进入 CI | 待领取 | 11 个 spec 需要真实 API 与 3000 端口进程 | 浏览器层回归目前只在本地人工执行 | 测试依赖外部进程与固定端口 | 独立端口启动受控后端，spec 在 CI 中稳定通过 |
+| 模型字段命名归一 | 待领取 | `backend/api/models/*.py` 与 `lobster_quant/src/data/models.py` 共 170 个 camelCase 字段名 | 内部字段名与线上格式同名，改名要同时动前端、存储文件和构造点 | 字段名同时是 HTTP 契约与落盘格式，单纯改名会破坏兼容 | 需要一份字段改名加数据迁移的方案：snake_case 字段配 camelCase 别名，前端与存量文件同时读两种写法；先出样例再实施 |
 | 数据库与队列真实服务验证 | 验收通过 | 独立 Compose 项目 `pro_trading_gov` 启动 PostgreSQL(pgvector)、Redis、迁移、API 与两个 Worker | Compose 就绪与迁移锁行为此前未取证 | 需要可用的隔离基础设施与镜像 | 五段迁移在 PostgreSQL 上全部通过；API `/api/health/ready` 返回 200（database ready、redis configured，AI provider 未配置属预期）；两个 Worker 各可见 6 个任务名；从 API 进程投递 `health_check` 到 agent 队列，Worker 取回并成功回传结果 |
 
 ## 7. 完成标准与停止条件

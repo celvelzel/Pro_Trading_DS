@@ -6,19 +6,14 @@ tests pin the file layout and the rule and history fields that the API
 routes, the background monitor and strategy history all rely on.
 """
 
-import os
-import sys
 from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from lobster_quant.src.storage.alert_store import AlertStore
 from main import app
 from services import alert_rules
 
+from lobster_quant.src.storage.alert_store import AlertStore
 
 client = TestClient(app)
 

@@ -6,17 +6,11 @@ from daily bars is not options data, so a missing chain has to be reported
 as unavailable instead of being replaced by an estimate.
 """
 
-import os
-import sys
 
 import pytest
-from fastapi.testclient import TestClient
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 from api import cache as api_cache
+from fastapi.testclient import TestClient
 from main import app
-
 
 client = TestClient(app)
 

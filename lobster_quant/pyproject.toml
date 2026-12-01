@@ -104,6 +104,10 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]  # Unused imports in __init__ files
+# The camelCase names of the model fields are the wire format that the browser
+# and the stored files read, so the naming rule does not apply to them.
+"**/backend/api/models/*.py" = ["N815"]
+"**/lobster_quant/src/data/models.py" = ["N815"]
 
 [tool.mypy]
 python_version = "3.10"

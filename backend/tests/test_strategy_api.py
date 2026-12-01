@@ -1,31 +1,21 @@
 """
 Tests for Strategy API endpoints.
 """
-import pytest
-from fastapi.testclient import TestClient
-from unittest.mock import patch, MagicMock
 from datetime import datetime
+from unittest.mock import MagicMock, patch
 
-import sys
-import os
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-# Ensure lobster_quant is importable
-lobster_quant_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lobster_quant")
-if os.path.exists(lobster_quant_path):
-    sys.path.insert(0, lobster_quant_path)
-
-from main import app
+import pytest
 from api.models.strategy import (
-    StrategyParamsRequest,
-    CreateStrategyRequest,
-    UpdateStrategyRequest,
-    StrategyResponse,
     CompareStrategiesRequest,
+    CreateStrategyRequest,
     StrategyComparisonResponse,
+    StrategyParamsRequest,
+    StrategyResponse,
+    UpdateStrategyRequest,
 )
-
+from fastapi.testclient import TestClient
+from main import app
+from pydantic import ValidationError
 
 client = TestClient(app)
 
@@ -127,17 +117,17 @@ class TestStrategyParamsRequest:
 
     def test_invalid_holding_days_too_low(self):
         """Should reject holdingDays below 5."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             StrategyParamsRequest(holdingDays=4)
 
     def test_invalid_holding_days_too_high(self):
         """Should reject holdingDays above 100."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             StrategyParamsRequest(holdingDays=101)
 
     def test_invalid_position_sizing(self):
         """Should reject invalid positionSizing."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             StrategyParamsRequest(positionSizing="invalid")
 
     def test_valid_position_sizing_fixed(self):
@@ -166,17 +156,17 @@ class TestCreateStrategyRequest:
 
     def test_missing_name(self):
         """Should reject missing name."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             CreateStrategyRequest(params=StrategyParamsRequest())
 
     def test_empty_name(self):
         """Should reject empty name."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             CreateStrategyRequest(name="", params=StrategyParamsRequest())
 
     def test_name_too_long(self):
         """Should reject name over 100 characters."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             CreateStrategyRequest(
                 name="x" * 101,
                 params=StrategyParamsRequest(),
@@ -256,7 +246,7 @@ class TestCompareStrategiesRequest:
 
     def test_minimum_two_strategies(self):
         """Should require at least 2 strategy IDs."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             CompareStrategiesRequest(
                 strategyIds=["s1"],
                 symbol="AAPL",
@@ -296,17 +286,17 @@ class TestListStrategiesEndpoint:
     """Tests for GET /api/strategy/strategies."""
 
     @patch(MANAGER_PATCH)
-    def test_list_strategies_empty(self, MockManager):
+    def test_list_strategies_empty(self, mock_manager):
         """Should return empty list when no strategies exist."""
-        MockManager.return_value.list_strategies.return_value = []
+        mock_manager.return_value.list_strategies.return_value = []
         response = client.get("/api/strategy/strategies")
         assert response.status_code == 200
         assert response.json() == []
 
     @patch(MANAGER_PATCH)
-    def test_list_strategies_with_data(self, MockManager, mock_strategy):
+    def test_list_strategies_with_data(self, mock_manager, mock_strategy):
         """Should return list of strategies."""
-        MockManager.return_value.list_strategies.return_value = [mock_strategy]
+        mock_manager.return_value.list_strategies.return_value = [mock_strategy]
         response = client.get("/api/strategy/strategies")
         assert response.status_code == 200
         data = response.json()
@@ -315,18 +305,18 @@ class TestListStrategiesEndpoint:
         assert data[0]["name"] == "Test Strategy"
 
     @patch(MANAGER_PATCH)
-    def test_list_strategies_multiple(self, MockManager, mock_strategy, mock_preset_strategy):
+    def test_list_strategies_multiple(self, mock_manager, mock_strategy, mock_preset_strategy):
         """Should return multiple strategies."""
-        MockManager.return_value.list_strategies.return_value = [mock_strategy, mock_preset_strategy]
+        mock_manager.return_value.list_strategies.return_value = [mock_strategy, mock_preset_strategy]
         response = client.get("/api/strategy/strategies")
         assert response.status_code == 200
         data = response.json()
         assert len(data) == 2
 
     @patch(MANAGER_PATCH)
-    def test_list_strategies_error(self, MockManager):
+    def test_list_strategies_error(self, mock_manager):
         """Should return 500 on error."""
-        MockManager.return_value.list_strategies.side_effect = Exception("DB error")
+        mock_manager.return_value.list_strategies.side_effect = Exception("DB error")
         response = client.get("/api/strategy/strategies")
         assert response.status_code == 500
 
@@ -335,9 +325,9 @@ class TestGetStrategyEndpoint:
     """Tests for GET /api/strategy/strategies/{strategy_id}."""
 
     @patch(MANAGER_PATCH)
-    def test_get_existing_strategy(self, MockManager, mock_strategy):
+    def test_get_existing_strategy(self, mock_manager, mock_strategy):
         """Should return strategy by ID."""
-        MockManager.return_value.get_strategy.return_value = mock_strategy
+        mock_manager.return_value.get_strategy.return_value = mock_strategy
         response = client.get("/api/strategy/strategies/test_strategy_1")
         assert response.status_code == 200
         data = response.json()
@@ -346,9 +336,9 @@ class TestGetStrategyEndpoint:
         assert data["isPreset"] is False
 
     @patch(MANAGER_PATCH)
-    def test_get_preset_strategy(self, MockManager, mock_preset_strategy):
+    def test_get_preset_strategy(self, mock_manager, mock_preset_strategy):
         """Should return preset strategy by ID."""
-        MockManager.return_value.get_strategy.return_value = mock_preset_strategy
+        mock_manager.return_value.get_strategy.return_value = mock_preset_strategy
         response = client.get("/api/strategy/strategies/preset_conservative")
         assert response.status_code == 200
         data = response.json()
@@ -356,16 +346,16 @@ class TestGetStrategyEndpoint:
         assert data["isPreset"] is True
 
     @patch(MANAGER_PATCH)
-    def test_get_nonexistent_strategy(self, MockManager):
+    def test_get_nonexistent_strategy(self, mock_manager):
         """Should return 404 for nonexistent strategy."""
-        MockManager.return_value.get_strategy.return_value = None
+        mock_manager.return_value.get_strategy.return_value = None
         response = client.get("/api/strategy/strategies/nonexistent")
         assert response.status_code == 404
 
     @patch(MANAGER_PATCH)
-    def test_get_strategy_error(self, MockManager):
+    def test_get_strategy_error(self, mock_manager):
         """Should return 500 on error."""
-        MockManager.return_value.get_strategy.side_effect = Exception("DB error")
+        mock_manager.return_value.get_strategy.side_effect = Exception("DB error")
         response = client.get("/api/strategy/strategies/test_strategy_1")
         assert response.status_code == 500
 
@@ -375,9 +365,9 @@ class TestCreateStrategyEndpoint:
 
     @patch(PARAMS_PATCH)
     @patch(MANAGER_PATCH)
-    def test_create_strategy(self, MockManager, MockParams, mock_strategy):
+    def test_create_strategy(self, mock_manager, mock_params, mock_strategy):
         """Should create a new strategy."""
-        MockManager.return_value.create_strategy.return_value = mock_strategy
+        mock_manager.return_value.create_strategy.return_value = mock_strategy
         response = client.post(
             "/api/strategy/strategies",
             json={
@@ -402,9 +392,9 @@ class TestCreateStrategyEndpoint:
 
     @patch(PARAMS_PATCH)
     @patch(MANAGER_PATCH)
-    def test_create_strategy_minimal(self, MockManager, MockParams, mock_strategy):
+    def test_create_strategy_minimal(self, mock_manager, mock_params, mock_strategy):
         """Should create strategy with only required fields."""
-        MockManager.return_value.create_strategy.return_value = mock_strategy
+        mock_manager.return_value.create_strategy.return_value = mock_strategy
         response = client.post(
             "/api/strategy/strategies",
             json={
@@ -428,9 +418,9 @@ class TestCreateStrategyEndpoint:
         assert response.status_code == 422
 
     @patch(MANAGER_PATCH)
-    def test_create_strategy_error(self, MockManager):
+    def test_create_strategy_error(self, mock_manager):
         """Should return 500 on error."""
-        MockManager.return_value.create_strategy.side_effect = Exception("DB error")
+        mock_manager.return_value.create_strategy.side_effect = Exception("DB error")
         response = client.post(
             "/api/strategy/strategies",
             json={
@@ -445,10 +435,10 @@ class TestUpdateStrategyEndpoint:
     """Tests for PUT /api/strategy/strategies/{strategy_id}."""
 
     @patch(MANAGER_PATCH)
-    def test_update_strategy_name(self, MockManager, mock_strategy):
+    def test_update_strategy_name(self, mock_manager, mock_strategy):
         """Should update strategy name."""
         mock_strategy.name = "Updated Name"
-        MockManager.return_value.update_strategy.return_value = mock_strategy
+        mock_manager.return_value.update_strategy.return_value = mock_strategy
         response = client.put(
             "/api/strategy/strategies/test_strategy_1",
             json={"name": "Updated Name"},
@@ -458,10 +448,10 @@ class TestUpdateStrategyEndpoint:
         assert data["name"] == "Updated Name"
 
     @patch(MANAGER_PATCH)
-    def test_update_strategy_description(self, MockManager, mock_strategy):
+    def test_update_strategy_description(self, mock_manager, mock_strategy):
         """Should update strategy description."""
         mock_strategy.description = "New description"
-        MockManager.return_value.update_strategy.return_value = mock_strategy
+        mock_manager.return_value.update_strategy.return_value = mock_strategy
         response = client.put(
             "/api/strategy/strategies/test_strategy_1",
             json={"description": "New description"},
@@ -469,9 +459,9 @@ class TestUpdateStrategyEndpoint:
         assert response.status_code == 200
 
     @patch(MANAGER_PATCH)
-    def test_update_strategy_not_found(self, MockManager):
+    def test_update_strategy_not_found(self, mock_manager):
         """Should return 404 for nonexistent strategy."""
-        MockManager.return_value.update_strategy.return_value = None
+        mock_manager.return_value.update_strategy.return_value = None
         response = client.put(
             "/api/strategy/strategies/nonexistent",
             json={"name": "New Name"},
@@ -479,9 +469,9 @@ class TestUpdateStrategyEndpoint:
         assert response.status_code == 404
 
     @patch(MANAGER_PATCH)
-    def test_update_strategy_preset(self, MockManager):
+    def test_update_strategy_preset(self, mock_manager):
         """Should return 404 for preset strategy."""
-        MockManager.return_value.update_strategy.return_value = None
+        mock_manager.return_value.update_strategy.return_value = None
         response = client.put(
             "/api/strategy/strategies/preset_conservative",
             json={"name": "New Name"},
@@ -489,9 +479,9 @@ class TestUpdateStrategyEndpoint:
         assert response.status_code == 404
 
     @patch(MANAGER_PATCH)
-    def test_update_strategy_error(self, MockManager):
+    def test_update_strategy_error(self, mock_manager):
         """Should return 500 on error."""
-        MockManager.return_value.update_strategy.side_effect = Exception("DB error")
+        mock_manager.return_value.update_strategy.side_effect = Exception("DB error")
         response = client.put(
             "/api/strategy/strategies/test_strategy_1",
             json={"name": "New Name"},
@@ -503,9 +493,9 @@ class TestDeleteStrategyEndpoint:
     """Tests for DELETE /api/strategy/strategies/{strategy_id}."""
 
     @patch(MANAGER_PATCH)
-    def test_delete_strategy(self, MockManager):
+    def test_delete_strategy(self, mock_manager):
         """Should delete a custom strategy."""
-        MockManager.return_value.delete_strategy.return_value = True
+        mock_manager.return_value.delete_strategy.return_value = True
         response = client.delete("/api/strategy/strategies/test_strategy_1")
         assert response.status_code == 200
         data = response.json()
@@ -513,23 +503,23 @@ class TestDeleteStrategyEndpoint:
         assert "test_strategy_1" in data["message"]
 
     @patch(MANAGER_PATCH)
-    def test_delete_nonexistent_strategy(self, MockManager):
+    def test_delete_nonexistent_strategy(self, mock_manager):
         """Should return 404 for nonexistent strategy."""
-        MockManager.return_value.delete_strategy.return_value = False
+        mock_manager.return_value.delete_strategy.return_value = False
         response = client.delete("/api/strategy/strategies/nonexistent")
         assert response.status_code == 404
 
     @patch(MANAGER_PATCH)
-    def test_delete_preset_strategy(self, MockManager):
+    def test_delete_preset_strategy(self, mock_manager):
         """Should return 404 for preset strategy."""
-        MockManager.return_value.delete_strategy.return_value = False
+        mock_manager.return_value.delete_strategy.return_value = False
         response = client.delete("/api/strategy/strategies/preset_conservative")
         assert response.status_code == 404
 
     @patch(MANAGER_PATCH)
-    def test_delete_strategy_error(self, MockManager):
+    def test_delete_strategy_error(self, mock_manager):
         """Should return 500 on error."""
-        MockManager.return_value.delete_strategy.side_effect = Exception("DB error")
+        mock_manager.return_value.delete_strategy.side_effect = Exception("DB error")
         response = client.delete("/api/strategy/strategies/test_strategy_1")
         assert response.status_code == 500
 
@@ -538,9 +528,9 @@ class TestCompareStrategiesEndpoint:
     """Tests for POST /api/strategy/strategies/compare."""
 
     @patch(MANAGER_PATCH)
-    def test_compare_strategies(self, MockManager):
+    def test_compare_strategies(self, mock_manager):
         """Should compare multiple strategies."""
-        MockManager.return_value.compare_strategies.return_value = {
+        mock_manager.return_value.compare_strategies.return_value = {
             "strategies": [
                 {"id": "strategy_1", "name": "Strategy 1", "totalReturn": 0.15},
                 {"id": "strategy_2", "name": "Strategy 2", "totalReturn": 0.20},
@@ -579,9 +569,9 @@ class TestCompareStrategiesEndpoint:
         assert response.status_code == 422
 
     @patch(MANAGER_PATCH)
-    def test_compare_strategies_error(self, MockManager):
+    def test_compare_strategies_error(self, mock_manager):
         """Should return 500 on error."""
-        MockManager.return_value.compare_strategies.side_effect = Exception("Error")
+        mock_manager.return_value.compare_strategies.side_effect = Exception("Error")
         response = client.post(
             "/api/strategy/strategies/compare",
             json={

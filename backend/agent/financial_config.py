@@ -1,9 +1,12 @@
 """Separate financial model configuration; secrets never enter API responses."""
 from __future__ import annotations
+
 import hashlib
 import json
 from urllib.parse import urlparse
-from pydantic import BaseModel, ConfigDict, Field
+
+from agent.llm import ModelProviderError, OpenAICompatibleModel
+from agent.shared import SpecialistResult
 from deployment import (
     REPOSITORY_ROOT,
     financial_ai_api_key,
@@ -11,8 +14,7 @@ from deployment import (
     financial_ai_model,
     financial_config_path,
 )
-from agent.llm import OpenAICompatibleModel, ModelProviderError
-from agent.shared import SpecialistResult
+from pydantic import BaseModel, ConfigDict, Field
 
 ROOT = REPOSITORY_ROOT
 

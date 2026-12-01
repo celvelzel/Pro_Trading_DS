@@ -1,26 +1,30 @@
 """Strategy API Router."""
-from fastapi import APIRouter, HTTPException
-from typing import List, Literal, cast
+from typing import Literal, cast
+
 from api.models.strategy import (
-    CreateStrategyRequest, UpdateStrategyRequest, 
-    StrategyResponse, CompareStrategiesRequest, StrategyComparisonResponse
+    CompareStrategiesRequest,
+    CreateStrategyRequest,
+    StrategyComparisonResponse,
+    StrategyResponse,
+    UpdateStrategyRequest,
 )
+from fastapi import APIRouter, HTTPException
 
 PositionSizingType = Literal["fixed", "dynamic"]
 
 router = APIRouter()
 
 
-@router.get("/strategies", response_model=List[StrategyResponse])
+@router.get("/strategies", response_model=list[StrategyResponse])
 async def list_strategies():
     """List all available strategies."""
     try:
         from lobster_quant.src.core.strategy_manager import StrategyManager
-        
+
         # Use lobster_quant/data directory for strategy storage
         manager = StrategyManager(data_dir="../lobster_quant/data")
         strategies = manager.list_strategies()
-        
+
         return [
             StrategyResponse(
                 id=s.id,
@@ -35,7 +39,7 @@ async def list_strategies():
             for s in strategies
         ]
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.get("/strategies/{strategy_id}", response_model=StrategyResponse)
@@ -43,13 +47,13 @@ async def get_strategy(strategy_id: str):
     """Get strategy by ID."""
     try:
         from lobster_quant.src.core.strategy_manager import StrategyManager
-        
+
         manager = StrategyManager(data_dir="../lobster_quant/data")
         strategy = manager.get_strategy(strategy_id)
-        
+
         if strategy is None:
             raise HTTPException(status_code=404, detail=f"Strategy {strategy_id} not found")
-        
+
         return StrategyResponse(
             id=strategy.id,
             name=strategy.name,
@@ -63,7 +67,7 @@ async def get_strategy(strategy_id: str):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.post("/strategies", response_model=StrategyResponse)
@@ -72,9 +76,9 @@ async def create_strategy(request: CreateStrategyRequest):
     try:
         from lobster_quant.src.core.strategy_manager import StrategyManager
         from lobster_quant.src.data.models import StrategyParams
-        
+
         manager = StrategyManager(data_dir="../lobster_quant/data")
-        
+
         params = StrategyParams(
             holdingDays=request.params.holdingDays,
             minScore=request.params.minScore,
@@ -85,9 +89,9 @@ async def create_strategy(request: CreateStrategyRequest):
             initialCapital=request.params.initialCapital,
             maxPositions=request.params.maxPositions
         )
-        
+
         strategy = manager.create_strategy(request.name, request.description, params)
-        
+
         return StrategyResponse(
             id=strategy.id,
             name=strategy.name,
@@ -99,7 +103,7 @@ async def create_strategy(request: CreateStrategyRequest):
             updatedAt=strategy.updatedAt.isoformat() if strategy.updatedAt else None
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.put("/strategies/{strategy_id}", response_model=StrategyResponse)
@@ -108,9 +112,9 @@ async def update_strategy(strategy_id: str, request: UpdateStrategyRequest):
     try:
         from lobster_quant.src.core.strategy_manager import StrategyManager
         from lobster_quant.src.data.models import StrategyParams
-        
+
         manager = StrategyManager(data_dir="../lobster_quant/data")
-        
+
         kwargs = {}
         if request.name is not None:
             kwargs['name'] = request.name
@@ -127,12 +131,12 @@ async def update_strategy(strategy_id: str, request: UpdateStrategyRequest):
                 initialCapital=request.params.initialCapital,
                 maxPositions=request.params.maxPositions
             )
-        
+
         strategy = manager.update_strategy(strategy_id, **kwargs)
-        
+
         if strategy is None:
             raise HTTPException(status_code=404, detail=f"Strategy {strategy_id} not found or is preset")
-        
+
         return StrategyResponse(
             id=strategy.id,
             name=strategy.name,
@@ -146,7 +150,7 @@ async def update_strategy(strategy_id: str, request: UpdateStrategyRequest):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.delete("/strategies/{strategy_id}")
@@ -154,18 +158,18 @@ async def delete_strategy(strategy_id: str):
     """Delete a custom strategy."""
     try:
         from lobster_quant.src.core.strategy_manager import StrategyManager
-        
+
         manager = StrategyManager(data_dir="../lobster_quant/data")
         deleted = manager.delete_strategy(strategy_id)
-        
+
         if not deleted:
             raise HTTPException(status_code=404, detail=f"Strategy {strategy_id} not found or is preset")
-        
+
         return {"message": f"Strategy {strategy_id} deleted"}
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.post("/strategies/compare", response_model=StrategyComparisonResponse)
@@ -173,7 +177,7 @@ async def compare_strategies(request: CompareStrategiesRequest):
     """Compare multiple strategies."""
     try:
         from lobster_quant.src.core.strategy_manager import StrategyManager
-        
+
         manager = StrategyManager(data_dir="../lobster_quant/data")
         result = manager.compare_strategies(
             request.strategyIds,
@@ -181,7 +185,7 @@ async def compare_strategies(request: CompareStrategiesRequest):
             request.startDate,
             request.endDate
         )
-        
+
         return StrategyComparisonResponse(
             strategies=result["strategies"],
             bestReturn=result.get("best_return"),
@@ -189,4 +193,4 @@ async def compare_strategies(request: CompareStrategiesRequest):
             lowestDrawdown=result.get("lowest_drawdown")
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e

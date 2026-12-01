@@ -7,16 +7,14 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, File, HTTPException, UploadFile, status
-from sqlalchemy import select
-
-from deployment import redis_url
 from agent.tools.knowledge import KnowledgeSearchInput, search_knowledge_base
-from api.models.documents import DocumentResponse
 from db.models.rag import Document, DocumentVersion, IngestionJob
 from db.session import sync_session_factory
+from deployment import redis_url
+from fastapi import APIRouter, File, HTTPException, UploadFile, status
 from rag.ingestion import ingest_document, storage_path
 from rag.schemas import DocumentValidationError, validate_upload
+from sqlalchemy import select
 
 router = APIRouter()
 
@@ -36,7 +34,7 @@ def _dump(document: Document) -> dict[str, Any]:
 
 
 @router.post("", status_code=status.HTTP_202_ACCEPTED)
-async def upload_document(file: UploadFile = File(...)):
+async def upload_document(file: UploadFile = File(...)):  # noqa: B008 - fastapi reads the default
     content = await file.read()
     try:
         document_type, content_hash = validate_upload(file.filename or "document", content, file.content_type)

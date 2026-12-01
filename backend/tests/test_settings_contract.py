@@ -8,16 +8,13 @@ the browser quietly showing different defaults than the engine uses.
 """
 
 import json
-import os
 import re
-import sys
 import warnings
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from main import app
 
 from lobster_quant.src.config.defaults import (
     DEFAULT_ATR_PERIOD,
@@ -34,11 +31,11 @@ from lobster_quant.src.config.defaults import (
     DEFAULT_ENABLE_A_STOCK,
     DEFAULT_ENABLE_HK_STOCK,
     DEFAULT_ENABLE_US_STOCK,
+    DEFAULT_MA_LONG_PERIOD,
+    DEFAULT_MA_SHORT_PERIOD,
     DEFAULT_MACD_FAST,
     DEFAULT_MACD_SIGNAL,
     DEFAULT_MACD_SLOW,
-    DEFAULT_MA_LONG_PERIOD,
-    DEFAULT_MA_SHORT_PERIOD,
     DEFAULT_OFF_ATR_PCT_THRESHOLD,
     DEFAULT_OFF_GAP_THRESHOLD,
     DEFAULT_OFF_MA200_RECOVERY_DAYS,
@@ -50,13 +47,10 @@ from lobster_quant.src.config.scoring import (
     DEFAULT_SCORING_WEIGHTS,
     SCORING_WEIGHT_SUM_EPSILON,
     SCORING_WEIGHT_SUM_TOLERANCE,
-    scoring_weight_sum,
     validate_scoring_weight_sum,
 )
 from lobster_quant.src.config.settings import Settings
 from lobster_quant.src.config.validation import validate_weight_sum
-from main import app
-
 
 client = TestClient(app)
 

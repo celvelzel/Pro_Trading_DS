@@ -3,8 +3,8 @@ Lobster Quant - Help API Routes
 Endpoints for providing help text and documentation to the frontend.
 """
 
+
 from fastapi import APIRouter, HTTPException
-from typing import Dict, Any, Optional
 from pydantic import BaseModel
 
 router = APIRouter()
@@ -13,9 +13,9 @@ router = APIRouter()
 class HelpText(BaseModel):
     """Help text response model."""
     key: str
-    title: Optional[str] = None
+    title: str | None = None
     content: str
-    updated_at: Optional[str] = None
+    updated_at: str | None = None
 
 
 # ============================================================================
@@ -23,7 +23,7 @@ class HelpText(BaseModel):
 # In production, this could be stored in a database or configuration file.
 # ============================================================================
 
-HELP_TEXTS: Dict[str, HelpText] = {
+HELP_TEXTS: dict[str, HelpText] = {
     # Dashboard
     "dashboard.title": HelpText(
         key="dashboard.title",
@@ -157,8 +157,8 @@ async def get_help_text(key: str) -> HelpText:
     return HELP_TEXTS[key]
 
 
-@router.get("/", response_model=Dict[str, HelpText])
-async def get_all_help_texts() -> Dict[str, HelpText]:
+@router.get("/", response_model=dict[str, HelpText])
+async def get_all_help_texts() -> dict[str, HelpText]:
     """
     Get all help texts.
 

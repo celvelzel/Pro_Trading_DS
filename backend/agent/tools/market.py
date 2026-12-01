@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
-from typing import Any, Callable
+from typing import Any
 
 from pydantic import BaseModel, Field
 
 from ..schemas import Citation
-from .executor import ToolBusinessError, ToolExecutionError
+from .executor import ToolBusinessError
 from .registry import ToolSpec, default_registry
 
 

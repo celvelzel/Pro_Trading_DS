@@ -3,24 +3,32 @@ import asyncio
 import json
 import uuid
 from decimal import Decimal
+
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select, func
-from sqlalchemy.orm import sessionmaker
 from agent import financial_live as live
-from agent.financial_config import model_config, FinancialRoleModel
-from agent.financial_constraints import parse_rules, parse_constraints
-from agent.financial_demo import (DEMO_AS_OF, DEMO_SYMBOLS, demo_snapshot_loader,
-    DEMO_SNAPSHOT_ID, demo_market_dependencies, demo_histories, demo_classifications)
+from agent.financial_config import FinancialRoleModel, model_config
+from agent.financial_constraints import parse_constraints, parse_rules
+from agent.financial_demo import (
+    DEMO_AS_OF,
+    DEMO_SNAPSHOT_ID,
+    DEMO_SYMBOLS,
+    demo_classifications,
+    demo_histories,
+    demo_market_dependencies,
+    demo_snapshot_loader,
+)
+from agent.llm import ScriptedFakeModel
 from agent.market_mas import SyntheticMarketModel
 from agent.portfolio_mas import SyntheticPortfolioModel
-from agent.llm import ScriptedFakeModel
 from agent.tools.portfolio_risk import RiskInput, calculate_portfolio_risk
 from agent.tools.portfolio_snapshot import SnapshotInput, get_portfolio_snapshot
 from api.routes import financial
 from db.base import Base
-from db.models import Conversation, AgentRun, FinancialDataset
+from db.models import AgentRun, Conversation, FinancialDataset
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, func, select
+from sqlalchemy.orm import sessionmaker
 from workers import agent_tasks
 
 
@@ -49,7 +57,8 @@ def fixture_data(workflow='combined'):
 
 
 class FixtureRole:
-    def __init__(self,config,role): self.role=role
+    def __init__(self,config,role):
+        self.role=role
     async def complete(self,messages,*,request_id=None):
         task,_=json.JSONDecoder().raw_decode(messages[-1]['content'].split('<task_data>')[-1])
         provider = SyntheticPortfolioModel(self.role) if 'request' in task else SyntheticMarketModel(self.role)
@@ -61,13 +70,18 @@ def api(tmp_path,monkeypatch,configured):
     engine=create_engine('sqlite:///'+str(tmp_path/'live.db'),connect_args={'check_same_thread':False})
     sessions=sessionmaker(engine,expire_on_commit=False)
     Base.metadata.create_all(engine)
-    with sessions() as s: s.add(Conversation(id='c')); s.add(Conversation(id='other')); s.commit()
+    with sessions() as s:
+        s.add(Conversation(id='c'))
+        s.add(Conversation(id='other'))
+        s.commit()
     monkeypatch.setattr(financial,'sync_session_factory',sessions)
     monkeypatch.setattr(agent_tasks,'sync_session_factory',sessions)
     monkeypatch.setattr(live,'FinancialRoleModel',FixtureRole)
     monkeypatch.setattr(live.YahooCapture,'fetch',lambda *args:pytest.fail('Worker must not refresh captured inputs'))
-    app=FastAPI(); app.include_router(financial.router,prefix='/api/financial')
-    with TestClient(app) as client: yield client,sessions
+    app=FastAPI()
+    app.include_router(financial.router,prefix='/api/financial')
+    with TestClient(app) as client:
+        yield client,sessions
     engine.dispose()
 
 
@@ -83,7 +97,9 @@ def request(data,mode='auto'):
 
 @pytest.mark.parametrize('workflow',['market','portfolio','combined'])
 def test_live_workers_reconstruct_captured_inputs_and_keep_real_source(api,workflow):
-    client,sessions=api; data=fixture_data(workflow); live.save_dataset(sessions,data)
+    client,sessions=api
+    data=fixture_data(workflow)
+    live.save_dataset(sessions,data)
     endpoint={'market':'market-investigations','portfolio':'portfolio-reviews','combined':'combined-reviews'}[workflow]
     created=client.post('/api/financial/'+endpoint,json=request(data))
     assert created.status_code==202,created.text
@@ -102,7 +118,9 @@ def test_live_workers_reconstruct_captured_inputs_and_keep_real_source(api,workf
 
 
 def test_live_review_order_and_results_survive_configuration_loss(api,monkeypatch):
-    client,sessions=api; data=fixture_data(); live.save_dataset(sessions,data)
+    client,sessions=api
+    data=fixture_data()
+    live.save_dataset(sessions,data)
     response=client.post('/api/financial/combined-reviews',json=request(data,'review')).json()
     mid,pid=response['market_run_id'],response['portfolio_run_id']
     market=client.get('/api/financial/runs/'+mid).json()
@@ -119,7 +137,9 @@ def test_live_review_order_and_results_survive_configuration_loss(api,monkeypatc
 
 
 def test_live_cancellation_and_worker_failure_are_terminal_without_model_config(api,monkeypatch):
-    client,sessions=api; data=fixture_data(); live.save_dataset(sessions,data)
+    client,sessions=api
+    data=fixture_data()
+    live.save_dataset(sessions,data)
     response=client.post('/api/financial/combined-reviews',json=request(data,'review')).json()
     mid,pid=response['market_run_id'],response['portfolio_run_id']
     market=client.get('/api/financial/runs/'+mid).json()
@@ -136,29 +156,50 @@ def test_live_cancellation_and_worker_failure_are_terminal_without_model_config(
 
 @pytest.mark.parametrize('change',['conversation','symbol','as_of','snapshot','workflow','model'])
 def test_live_preflight_rejects_foreign_or_changed_inputs_without_runs(api,monkeypatch,change):
-    client,sessions=api; data=fixture_data(); live.save_dataset(sessions,data); body=request(data)
-    if change=='conversation': body['conversation_id']='other'
-    if change=='symbol': body['market']['symbol']='SPY'
-    if change=='as_of': body['market']['as_of']='2026-09-30T20:05:00Z'; body['portfolio']['as_of']=body['market']['as_of']
-    if change=='snapshot': body['portfolio']['portfolio_snapshot_id']='user-forged'
-    if change=='workflow': data=fixture_data('portfolio'); live.save_dataset(sessions,data); body['dataset_id']=data.dataset_id
-    if change=='model': monkeypatch.setenv('FINANCIAL_AI_MODEL','another-model')
+    client,sessions=api
+    data=fixture_data()
+    live.save_dataset(sessions,data)
+    body=request(data)
+    if change=='conversation':
+        body['conversation_id']='other'
+    if change=='symbol':
+        body['market']['symbol']='SPY'
+    if change=='as_of':
+        body['market']['as_of']='2026-09-30T20:05:00Z'
+        body['portfolio']['as_of']=body['market']['as_of']
+    if change=='snapshot':
+        body['portfolio']['portfolio_snapshot_id']='user-forged'
+    if change=='workflow':
+        data=fixture_data('portfolio')
+        live.save_dataset(sessions,data)
+        body['dataset_id']=data.dataset_id
+    if change=='model':
+        monkeypatch.setenv('FINANCIAL_AI_MODEL','another-model')
     result=client.post('/api/financial/combined-reviews',json=body)
     assert result.status_code in {404,422,503},result.text
-    with sessions() as s: assert s.scalar(select(func.count()).select_from(AgentRun))==0
+    with sessions() as s:
+        assert s.scalar(select(func.count()).select_from(AgentRun))==0
 
 
 def test_dataset_hash_detects_mutation(api):
-    _,sessions=api; data=fixture_data(); live.save_dataset(sessions,data)
+    _,sessions=api
+    data=fixture_data()
+    live.save_dataset(sessions,data)
     with sessions() as s:
-        row=s.get(FinancialDataset,data.dataset_id); row.payload={**row.payload,'workflow':'market'}; s.commit()
-    with pytest.raises(ValueError,match='校验失败'): live.load_dataset(sessions,data.dataset_id)
+        row=s.get(FinancialDataset,data.dataset_id)
+        row.payload={**row.payload,'workflow':'market'}
+        s.commit()
+    with pytest.raises(ValueError,match='校验失败'):
+        live.load_dataset(sessions,data.dataset_id)
 
 
 def test_strict_holdings_requires_actual_cash_and_preserves_files(tmp_path):
-    positions=tmp_path/'positions.json'; positions.write_text(json.dumps([{'symbol':'MU','shares':10,'cost_basis':1}]))
-    with pytest.raises(ValueError,match='实际现金'): live.read_holdings(tmp_path)
-    cash=tmp_path/'cash.json'; cash.write_text('{"balance": 2000}')
+    positions=tmp_path/'positions.json'
+    positions.write_text(json.dumps([{'symbol':'MU','shares':10,'cost_basis':1}]))
+    with pytest.raises(ValueError,match='实际现金'):
+        live.read_holdings(tmp_path)
+    cash=tmp_path/'cash.json'
+    cash.write_text('{"balance": 2000}')
     before=positions.read_bytes(),cash.read_bytes()
     holdings,balance=live.read_holdings(tmp_path)
     assert balance==Decimal(2000) and holdings[0].quantity==10
@@ -183,7 +224,8 @@ def test_strict_holdings_accepts_zero_cash(tmp_path):
 def test_strict_holdings_rejects_non_usd_position_currency(tmp_path):
     (tmp_path/'positions.json').write_text(json.dumps([{'symbol':'MU','shares':10,'currency':'HKD'}]))
     (tmp_path/'cash.json').write_text(json.dumps({'balance':2000}))
-    with pytest.raises(ValueError,match='USD'): live.read_holdings(tmp_path)
+    with pytest.raises(ValueError,match='USD'):
+        live.read_holdings(tmp_path)
 
 
 @pytest.mark.parametrize('positions,cash',[
@@ -194,8 +236,10 @@ def test_strict_holdings_rejects_non_usd_position_currency(tmp_path):
     ([{'symbol':'MU','shares':10}],{'balance':2000,'currency':'HKD'}),
 ])
 def test_strict_holdings_refuses_invalid_or_mixed_inputs(tmp_path,positions,cash):
-    (tmp_path/'positions.json').write_text(json.dumps(positions)); (tmp_path/'cash.json').write_text(json.dumps(cash))
-    with pytest.raises(ValueError):live.read_holdings(tmp_path)
+    (tmp_path/'positions.json').write_text(json.dumps(positions))
+    (tmp_path/'cash.json').write_text(json.dumps(cash))
+    with pytest.raises(ValueError):
+        live.read_holdings(tmp_path)
 
 
 @pytest.mark.parametrize('text,expected',[
@@ -226,7 +270,8 @@ def test_llm_parser_cannot_omit_vague_clause_or_disable_confirmation(configured,
 
 def test_real_role_adapter_supplies_schema_without_leaking_key(configured):
     role=FinancialRoleModel(configured,'risk')
-    fake=ScriptedFakeModel([{'kind':'result','payload':{'role':'risk','action':'finding','summary':'ok'}}]);role.inner=fake
+    fake=ScriptedFakeModel([{'kind':'result','payload':{'role':'risk','action':'finding','summary':'ok'}}])
+    role.inner=fake
     asyncio.run(role.complete([{'role':'system','content':'Risk.'},{'role':'user','content':'{}'}]))
     assert 'proposed_weights' in fake.calls[0][0]['content']
     assert 'private-test-key' not in json.dumps(fake.calls)
@@ -246,7 +291,8 @@ def test_risk_quote_age_is_explicit_and_legacy_serialization_unchanged():
 
 
 def test_connection_status_does_not_expose_secret_or_assume_connectivity(api):
-    client,_=api; response=client.get('/api/financial/connection')
+    client,_=api
+    response=client.get('/api/financial/connection')
     assert response.json()['configured']
     assert 'private-test-key' not in response.text and 'api_key' not in response.text
 
@@ -267,7 +313,9 @@ def test_prepare_uses_saved_server_dataset_and_returns_preview(api,monkeypatch):
 ])
 def test_live_single_domain_assembly_does_not_import_peer(api,monkeypatch,workflow,kind,absent):
     import builtins
-    _,sessions=api; data=fixture_data(workflow); live.save_dataset(sessions,data)
+    _,sessions=api
+    data=fixture_data(workflow)
+    live.save_dataset(sessions,data)
     original=builtins.__import__
     def isolated(name,*args,**kwargs):
         if name==absent or name.startswith(absent+'.'):

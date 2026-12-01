@@ -2,11 +2,9 @@
 import importlib.util
 from pathlib import Path
 
+from db.base import Base
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-
-from db.base import Base
-
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("financial_mas_w8_eval", ROOT / "eval/run_financial_mas_w8.py")

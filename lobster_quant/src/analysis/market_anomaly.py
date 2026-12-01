@@ -1,8 +1,8 @@
 """Deterministic price/volume facts; no causal inference or model arithmetic."""
 from __future__ import annotations
 
+from collections.abc import Sequence
 from math import isfinite
-from typing import Sequence
 
 
 def calculate_market_anomaly(dates: Sequence[str], closes: Sequence[float], volumes: Sequence[float], benchmark_dates: Sequence[str] = (), benchmark_closes: Sequence[float] = ()) -> dict:
@@ -26,7 +26,7 @@ def calculate_market_anomaly(dates: Sequence[str], closes: Sequence[float], volu
             result["limitations"].append("Prior twenty-session mean volume is zero")
     else:
         result["limitations"].append("Twenty prior sessions required for volume ratio")
-    benchmark = dict(zip(benchmark_dates, benchmark_closes))
+    benchmark = dict(zip(benchmark_dates, benchmark_closes, strict=False))
     if dates[-2] in benchmark and dates[-1] in benchmark:
         bret = benchmark[dates[-1]] / benchmark[dates[-2]] - 1
         result["excess_return_pct"] = (ret - bret) * 100

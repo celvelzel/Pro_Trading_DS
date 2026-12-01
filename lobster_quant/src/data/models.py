@@ -4,10 +4,10 @@ Standardized data structures using Pydantic v2.
 """
 
 from datetime import datetime
-from typing import Optional, Literal, Any, Dict, List
-from pydantic import BaseModel, Field, ConfigDict
+from typing import Any, Literal, Optional
+
 import pandas as pd
-import numpy as np
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class OHLCV(BaseModel):
@@ -42,18 +42,18 @@ class StockData(BaseModel):
 
     symbol: str
     daily: pd.DataFrame
-    weekly: Optional[pd.DataFrame] = None
-    monthly: Optional[pd.DataFrame] = None
+    weekly: pd.DataFrame | None = None
+    monthly: pd.DataFrame | None = None
     last_update: datetime = Field(default_factory=datetime.now)
     source: str = "unknown"
 
-    def get_latest_price(self) -> Optional[float]:
+    def get_latest_price(self) -> float | None:
         """Get the most recent closing price."""
         if self.daily is not None and not self.daily.empty:
             return float(self.daily["close"].iloc[-1])
         return None
 
-    def get_latest_date(self) -> Optional[datetime]:
+    def get_latest_date(self) -> datetime | None:
         """Get the most recent data date."""
         if self.daily is not None and not self.daily.empty:
             idx = self.daily.index[-1]
@@ -70,7 +70,7 @@ class IndicatorValue(BaseModel):
     value: Any
     timestamp: datetime
 
-    def as_float(self) -> Optional[float]:
+    def as_float(self) -> float | None:
         """Safely convert value to float."""
         try:
             return float(self.value)
@@ -136,9 +136,9 @@ class Trade(BaseModel):
     symbol: str
     buy_date: datetime
     buy_price: float = Field(..., gt=0)
-    sell_date: Optional[datetime] = None
-    sell_price: Optional[float] = None
-    return_pct: Optional[float] = None
+    sell_date: datetime | None = None
+    sell_price: float | None = None
+    return_pct: float | None = None
     holding_days: int = 0
 
     @property
@@ -146,7 +146,7 @@ class Trade(BaseModel):
         return self.sell_date is not None and self.sell_price is not None
 
     @property
-    def pnl(self) -> Optional[float]:
+    def pnl(self) -> float | None:
         if not self.is_closed:
             return None
         return (self.sell_price - self.buy_price) / self.buy_price
@@ -169,9 +169,9 @@ class BacktestResult(BaseModel):
     cumulative_return: float = 0.0
     best_trade: float = 0.0
     worst_trade: float = 0.0
-    sharpe_ratio: Optional[float] = None
-    start_date: Optional[datetime] = None
-    end_date: Optional[datetime] = None
+    sharpe_ratio: float | None = None
+    start_date: datetime | None = None
+    end_date: datetime | None = None
     metrics: Optional["BacktestMetrics"] = None
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
@@ -202,13 +202,13 @@ class MarketSnapshot(BaseModel):
     code: str
     price: float
     score: float = 0.0
-    slope_daily: Optional[float] = None
-    slope_weekly: Optional[float] = None
-    slope_monthly: Optional[float] = None
-    rsi: Optional[float] = None
-    volume_ratio: Optional[float] = None
+    slope_daily: float | None = None
+    slope_weekly: float | None = None
+    slope_monthly: float | None = None
+    rsi: float | None = None
+    volume_ratio: float | None = None
     tags: list[str] = Field(default_factory=list)
-    signal: Optional[str] = None
+    signal: str | None = None
     market: Literal["us_stock", "hk_stock", "a_stock"] = "us_stock"
 
     @property
@@ -238,10 +238,10 @@ class OptionsData(BaseModel):
     expiration: str
     calls: list[dict] = Field(default_factory=list)
     puts: list[dict] = Field(default_factory=list)
-    current_price: Optional[float] = None
+    current_price: float | None = None
 
     @property
-    def put_call_ratio(self) -> Optional[float]:
+    def put_call_ratio(self) -> float | None:
         """Calculate put/call ratio by volume."""
         call_vol = sum(c.get("volume", 0) or 0 for c in self.calls)
         put_vol = sum(p.get("volume", 0) or 0 for p in self.puts)
@@ -250,7 +250,7 @@ class OptionsData(BaseModel):
         return put_vol / call_vol
 
     @property
-    def max_pain_strike(self) -> Optional[float]:
+    def max_pain_strike(self) -> float | None:
         """Calculate max pain strike."""
         if not self.calls or not self.puts or self.current_price is None:
             return None
@@ -324,7 +324,7 @@ class Strategy(BaseModel):
     logic: Literal["default", "momentum", "mean_reversion"] = "default"
     isPreset: bool = False
     createdAt: datetime
-    updatedAt: Optional[datetime] = None
+    updatedAt: datetime | None = None
 
 
 class Watchlist(BaseModel):
@@ -351,8 +351,8 @@ class BacktestMetrics(BaseModel):
     avgHoldingDays: float
     avgWin: float
     avgLoss: float
-    monthlyReturns: Optional[Dict[str, float]] = None
-    yearlyReturns: Optional[Dict[str, float]] = None
+    monthlyReturns: dict[str, float] | None = None
+    yearlyReturns: dict[str, float] | None = None
 
 
 class SimulatedTrade(BaseModel):
@@ -363,12 +363,12 @@ class SimulatedTrade(BaseModel):
     symbol: str
     entryDate: str
     entryPrice: float
-    exitDate: Optional[str] = None
-    exitPrice: Optional[float] = None
+    exitDate: str | None = None
+    exitPrice: float | None = None
     shares: int
     status: Literal["open", "closed"] = "open"
-    pnl: Optional[float] = None
-    pnlPercent: Optional[float] = None
+    pnl: float | None = None
+    pnlPercent: float | None = None
 
 
 class DailySnapshot(BaseModel):
@@ -376,9 +376,9 @@ class DailySnapshot(BaseModel):
 
     date: str
     strategyId: str
-    selectedStocks: List[Dict[str, Any]]
-    openTrades: List[SimulatedTrade]
-    closedTrades: List[SimulatedTrade]
+    selectedStocks: list[dict[str, Any]]
+    openTrades: list[SimulatedTrade]
+    closedTrades: list[SimulatedTrade]
     portfolioValue: float
     cash: float
     invested: float

@@ -7,11 +7,17 @@ synthetic world, so raw and total-return prices coincide by construction.
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 
-from agent.tools.market_history import HistoryBar, HistorySeries, FixtureHistoryBackend, MarketDependencies
-from agent.tools.market_events import EventRecord, FixtureEventBackend, EventDependencies
-from agent.tools.portfolio_snapshot import SnapshotRecord, Holding, ValuationQuote
-from agent.tools.portfolio_risk import AssetHistory, HistoryBar as RiskBar
 from agent.tools.allocation import AssetClassification
+from agent.tools.market_events import EventDependencies, EventRecord, FixtureEventBackend
+from agent.tools.market_history import (
+    FixtureHistoryBackend,
+    HistoryBar,
+    HistorySeries,
+    MarketDependencies,
+)
+from agent.tools.portfolio_risk import AssetHistory
+from agent.tools.portfolio_risk import HistoryBar as RiskBar
+from agent.tools.portfolio_snapshot import Holding, SnapshotRecord, ValuationQuote
 
 DEMO_AS_OF = datetime(2026, 9, 29, 20, 5, tzinfo=timezone.utc)
 DEMO_SNAPSHOT_ID = "synthetic-mu-soxx-v1"
@@ -33,7 +39,7 @@ def demo_market_dependencies():
     """Fresh isolated input copies, including a future excluded event."""
     sessions = _sessions()
     series = []
-    for symbol, final in zip(DEMO_SYMBOLS, (92, 96, 99, 101)):
+    for symbol, final in zip(DEMO_SYMBOLS, (92, 96, 99, 101), strict=False):
         bars = []
         for index, day in enumerate(sessions):
             close = float(final if index == len(sessions) - 1 else Decimal(100) + Decimal(index % 3) / 10)
@@ -71,7 +77,7 @@ def demo_snapshot_loader(snapshot_id):
             (("MU",Decimal(400),"TECH"),("SOXX",Decimal(200),"TECH"),("SPY",Decimal(100),"BROAD"),("TLT",Decimal(100),"BOND"))),
         quotes=tuple(ValuationQuote(symbol=s, price=Decimal(p), currency="USD",
             effective_at=DEMO_AS_OF-timedelta(minutes=5), available_at=DEMO_AS_OF,
-            source=DEMO_SOURCE) for s,p in zip(DEMO_SYMBOLS,(92,96,99,101))))
+            source=DEMO_SOURCE) for s,p in zip(DEMO_SYMBOLS,(92,96,99,101), strict=False)))
 
 
 def demo_histories():
@@ -86,5 +92,5 @@ def demo_histories():
 def demo_classifications():
     return {s: AssetClassification(asset_class="other" if s=="TLT" else "equity",
         sector=sector, source=DEMO_SOURCE) for s,sector in
-        zip(DEMO_SYMBOLS,("TECH","TECH","BROAD","BOND"))}
+        zip(DEMO_SYMBOLS,("TECH","TECH","BROAD","BOND"), strict=False)}
 

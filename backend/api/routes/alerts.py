@@ -3,18 +3,17 @@ Alerts API Router
 Endpoints for managing alert rules and checking triggered alerts.
 """
 
-from fastapi import APIRouter, HTTPException
-
+from api.error_handler import DataFetchError, handle_data_errors
 from api.models.alerts import (
-    CreateAlertRuleRequest,
-    UpdateAlertRuleRequest,
     AlertRuleResponse,
     AlertRulesListResponse,
+    CreateAlertRuleRequest,
+    MarkReadResponse,
     TriggeredAlertResponse,
     TriggeredAlertsResponse,
-    MarkReadResponse,
+    UpdateAlertRuleRequest,
 )
-from api.error_handler import DataFetchError, handle_data_errors
+from fastapi import APIRouter, HTTPException
 from services.alert_rules import AlertEvaluation, evaluate_rule, get_alert_store
 
 router = APIRouter()
@@ -44,7 +43,7 @@ async def list_alert_rules():
             rules=[AlertRuleResponse(**r) for r in rules]
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.post("/rules", response_model=AlertRuleResponse)
@@ -55,7 +54,7 @@ async def create_alert_rule(request: CreateAlertRuleRequest):
         rule = store.create_rule(request.model_dump())
         return AlertRuleResponse(**rule)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.delete("/rules/{rule_id}")
@@ -70,7 +69,7 @@ async def delete_alert_rule(rule_id: str):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.put("/rules/{rule_id}", response_model=AlertRuleResponse)
@@ -86,7 +85,7 @@ async def update_alert_rule(rule_id: str, request: UpdateAlertRuleRequest):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 # ============================================================================
@@ -128,7 +127,7 @@ async def get_triggered_alerts():
             unreadCount=unread_count,
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.post("/read", response_model=MarkReadResponse)
@@ -139,4 +138,4 @@ async def mark_alerts_read():
         store.mark_all_read()
         return MarkReadResponse(success=True)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e

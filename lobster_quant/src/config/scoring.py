@@ -7,7 +7,7 @@ API models and the browser form all read the same numbers from here, so a
 change to the contract only has to be made once.
 """
 
-from typing import Mapping
+from collections.abc import Mapping
 
 #: The four weighted factors of the composite score, in canonical order.
 SCORING_WEIGHT_NAMES: tuple[str, ...] = ("trend", "momentum", "volume", "pattern")

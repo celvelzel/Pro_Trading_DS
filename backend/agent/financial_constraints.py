@@ -1,10 +1,12 @@
 """Natural language produces a reviewable draft, never execution permission."""
 from __future__ import annotations
+
 import json
 import re
-from pydantic import Field
-from agent.shared.contracts import FinancialModel, AllocationConstraints
+
 from agent.financial_config import model_config
+from agent.shared.contracts import AllocationConstraints, FinancialModel
+from pydantic import Field
 
 
 class ConstraintDraft(FinancialModel):
@@ -45,14 +47,18 @@ def parse_rules(text, symbols):
         if cash_range:
             lo, hi = [float(v)/100 for v in cash_range.groups()]
             if not 0 <= lo <= hi <= 1:
-                unresolved.append('现金区间必须在 0%–100% 且下限不超过上限。'); continue
+                unresolved.append('现金区间必须在 0%–100% 且下限不超过上限。')
+                continue
             constraints.min_cash_weight=max(constraints.min_cash_weight,lo)
             constraints.max_weight_by_symbol['CASH']=min(constraints.max_weight_by_symbol.get('CASH',1),hi)
         elif cap or minimum or equal:
             match = cap or minimum or equal
-            name, value = match.groups(); value=float(value)/100; name=name.upper()
+            name, value = match.groups()
+            value=float(value)/100
+            name=name.upper()
             if not 0 <= value <= 1:
-                unresolved.append('比例必须在 0%–100%：'+clause); continue
+                unresolved.append('比例必须在 0%–100%：'+clause)
+                continue
             if name in {'现金','CASH'}:
                 if cap or equal:
                     constraints.max_weight_by_symbol['CASH']=min(constraints.max_weight_by_symbol.get('CASH',1),value)
@@ -63,9 +69,11 @@ def parse_rules(text, symbols):
             elif name in symbols and cap:
                 constraints.max_weight_by_symbol[name]=min(constraints.max_weight_by_symbol.get(name,1),value)
             else:
-                unresolved.append('无法直接执行此条件，请改写为支持的上限/现金区间：'+clause); continue
+                unresolved.append('无法直接执行此条件，请改写为支持的上限/现金区间：'+clause)
+                continue
         else:
-            unresolved.append('请明确数值与范围，或使用模型解析：'+clause); continue
+            unresolved.append('请明确数值与范围，或使用模型解析：'+clause)
+            continue
         recognized.append(clause)
     unresolved.extend(constraint_issues(constraints,symbols))
     if not recognized and not unresolved:

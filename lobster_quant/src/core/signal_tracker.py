@@ -6,10 +6,10 @@ Win rate = % of signals where price moved in the predicted direction after N day
 """
 
 import json
+from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Optional
-from dataclasses import dataclass, field, asdict
+from typing import Any
 
 from ..utils.logging import get_logger
 
@@ -27,18 +27,18 @@ class TrackedSignal:
     probability_up: float
     entry_price: float
     entry_date: str  # ISO format
-    strategy_id: Optional[str] = None
+    strategy_id: str | None = None
 
     # Outcome fields (filled after evaluation window)
-    price_5d: Optional[float] = None
-    price_10d: Optional[float] = None
-    price_20d: Optional[float] = None
-    return_5d: Optional[float] = None
-    return_10d: Optional[float] = None
-    return_20d: Optional[float] = None
-    is_win_5d: Optional[bool] = None
-    is_win_10d: Optional[bool] = None
-    is_win_20d: Optional[bool] = None
+    price_5d: float | None = None
+    price_10d: float | None = None
+    price_20d: float | None = None
+    return_5d: float | None = None
+    return_10d: float | None = None
+    return_20d: float | None = None
+    is_win_5d: bool | None = None
+    is_win_10d: bool | None = None
+    is_win_20d: bool | None = None
 
     @property
     def is_bullish(self) -> bool:
@@ -51,9 +51,7 @@ class TrackedSignal:
     @property
     def expected_direction(self) -> int:
         """Expected price direction: 1=up, -1=down, 0=neutral."""
-        if self.signal_type == "强烈推荐":
-            return 1
-        elif self.signal_type == "推荐":
+        if self.signal_type == "强烈推荐" or self.signal_type == "推荐":
             return 1
         elif self.signal_type == "观望":
             return -1
@@ -81,7 +79,7 @@ class SignalTracker:
         score: float,
         probability_up: float,
         entry_price: float,
-        strategy_id: Optional[str] = None,
+        strategy_id: str | None = None,
     ) -> str:
         """Record a new signal. Returns signal ID."""
         self._ensure_dirs()
@@ -109,7 +107,7 @@ class SignalTracker:
         self,
         signal_id: str,
         current_prices: dict[str, float],
-    ) -> Optional[TrackedSignal]:
+    ) -> TrackedSignal | None:
         """Update signal with actual prices at 5d/10d/20d marks.
 
         Args:
@@ -160,10 +158,10 @@ class SignalTracker:
 
     def get_signals(
         self,
-        symbol: Optional[str] = None,
-        strategy_id: Optional[str] = None,
-        lookback_days: Optional[int] = None,
-        signal_type: Optional[str] = None,
+        symbol: str | None = None,
+        strategy_id: str | None = None,
+        lookback_days: int | None = None,
+        signal_type: str | None = None,
     ) -> list[TrackedSignal]:
         """Get tracked signals with optional filters."""
         signals = []
@@ -200,8 +198,8 @@ class SignalTracker:
 
     def get_win_rate_stats(
         self,
-        symbol: Optional[str] = None,
-        strategy_id: Optional[str] = None,
+        symbol: str | None = None,
+        strategy_id: str | None = None,
         lookback_days: int = 30,
     ) -> dict[str, Any]:
         """Calculate win rate statistics.

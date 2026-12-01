@@ -9,17 +9,17 @@ import pytest
 
 
 def test_state_machine_rejects_illegal_transitions_and_terminal_reopen():
-    from agent.state_machine import InvalidStateTransition, transition
+    from agent.state_machine import InvalidStateTransitionError, transition
 
     assert transition("created", "queue") == "queued"
     assert transition("waiting_user", "approve") == "executing"
     assert transition("executing", "request_pause") == "pause_requested"
-    with pytest.raises(InvalidStateTransition):
+    with pytest.raises(InvalidStateTransitionError):
         transition("completed", "begin_execution")
 
 
 def test_planner_rejects_unknown_tools_cycles_and_more_than_six_steps():
-    from agent.planner import PlanValidationError, Planner
+    from agent.planner import Planner, PlanValidationError
     from agent.schemas import PlanSpec, PlanStepSpec
 
     planner = Planner({"known"})
@@ -128,8 +128,8 @@ def test_review_run_is_waiting_user_then_completes_after_approval(core_session_f
     assert completed.status == "completed"
     assert completed.final_answer
 
-    from sqlalchemy import select
     from db.models.agent import AgentEvent
+    from sqlalchemy import select
 
     with core_session_factory() as session:
         events = list(session.scalars(select(AgentEvent).where(AgentEvent.run_id == run.id).order_by(AgentEvent.seq)))

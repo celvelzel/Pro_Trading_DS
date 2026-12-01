@@ -3,17 +3,17 @@ Watchlist API Router
 Endpoints for managing the persistent watchlist.
 """
 
-from fastapi import APIRouter, HTTPException
 from pathlib import Path
 
 from api.models.watchlist import (
-    WatchlistResponse,
     AddSymbolRequest,
-    RemoveSymbolRequest,
+    BulkAddSymbolsRequest,
     UpdateGroupsRequest,
     UpdateTagsRequest,
-    BulkAddSymbolsRequest,
+    WatchlistResponse,
 )
+from fastapi import APIRouter
+
 from lobster_quant.src.data.models import Watchlist
 from lobster_quant.src.storage.watchlist_store import WatchlistStore
 
@@ -38,7 +38,7 @@ async def get_watchlist():
     # Migration: if symbols exist but groups are empty, create a 'Default' group
     if watchlist.symbols and not watchlist.groups:
         watchlist = store.add_default_group(watchlist)
-        
+
     return WatchlistResponse(
         symbols=watchlist.symbols,
         groups=watchlist.groups,
@@ -52,11 +52,11 @@ async def add_symbol(request: AddSymbolRequest):
     store = _store()
     watchlist = store.load()
     symbol = request.symbol.upper()
-    
+
     if symbol not in watchlist.symbols:
         watchlist.symbols.append(symbol)
         store.save(watchlist)
-    
+
     return WatchlistResponse(
         symbols=watchlist.symbols,
         groups=watchlist.groups,
@@ -70,25 +70,25 @@ async def bulk_add_symbols(request: BulkAddSymbolsRequest):
     store = _store()
     watchlist = store.load()
     new_symbols = [s.upper() for s in request.symbols if s.strip()]
-    
+
     # Add to master symbols list
     for symbol in new_symbols:
         if symbol not in watchlist.symbols:
             watchlist.symbols.append(symbol)
-            
+
     # Add to group if specified
     if request.group:
         group_name = request.group
         if group_name not in watchlist.groups:
             watchlist.groups[group_name] = []
-        
+
         current_group = set(watchlist.groups[group_name])
         for symbol in new_symbols:
             if symbol not in current_group:
                 watchlist.groups[group_name].append(symbol)
-                
+
     store.save(watchlist)
-    
+
     return WatchlistResponse(
         symbols=watchlist.symbols,
         groups=watchlist.groups,
@@ -102,7 +102,7 @@ async def remove_symbol(symbol: str):
     store = _store()
     watchlist = store.load()
     symbol = symbol.upper()
-    
+
     if symbol in watchlist.symbols:
         watchlist.symbols.remove(symbol)
         # Also remove from groups and tags
@@ -113,7 +113,7 @@ async def remove_symbol(symbol: str):
         if symbol in watchlist.tags:
             del watchlist.tags[symbol]
         store.save(watchlist)
-    
+
     return WatchlistResponse(
         symbols=watchlist.symbols,
         groups=watchlist.groups,

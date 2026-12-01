@@ -1,16 +1,11 @@
 """ADR-0005 authority, zero-write denials and fenced absolute TTL evidence."""
 import asyncio
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import timedelta
-import threading
+
 import pytest
-from pydantic import ValidationError
-from sqlalchemy import event, select, update
-from sqlalchemy.dialects import postgresql
-from db.base import Base
-from db.models import AgentRun, AgentEvent, FinancialRun, FinancialInvocation, FinancialArtifact, Conversation
-from db.models.financial_mas import FinancialRelation
 from agent.shared import (
     FinancialConflict,
     FinancialExecutionAuthorization,
@@ -25,9 +20,22 @@ from agent.shared import (
     SpecialistSpec,
     WorkflowRegistry,
 )
-from tests.test_financial_runtime import setup, NOW, FakeDriver
-from tests.test_financial_execution_profile import database, calls
-from tests.test_cross_admission import message, admit
+from db.models import (
+    AgentEvent,
+    AgentRun,
+    Conversation,
+    FinancialArtifact,
+    FinancialInvocation,
+    FinancialRun,
+)
+from db.models.financial_mas import FinancialRelation
+from pydantic import ValidationError
+from sqlalchemy import event, select, update
+from sqlalchemy.dialects import postgresql
+from tests.fakes import FakeDriver
+from tests.test_cross_admission import admit, message
+from tests.test_financial_execution_profile import calls, database
+from tests.test_financial_runtime import NOW
 
 INDEPENDENT = FinancialExecutionAuthorization(purpose='independent')
 
@@ -69,7 +77,7 @@ def no_dml(sessions):
 @pytest.mark.parametrize('bad', [b'identifier', 123, True, '', ' ', ' leading', 'trailing ', [], {}])
 def test_origin_strict_before_coercion_no_writes(setup, field, bad):
     d, sessions, m, p = setup
-    value = dict(purpose='cross_followup', source_run_id='source', request_message_id='request')
+    value = {'purpose': 'cross_followup', 'source_run_id': 'source', 'request_message_id': 'request'}
     value[field] = bad
     before = database(sessions)
     with no_dml(sessions), pytest.raises(ValidationError):
@@ -77,9 +85,9 @@ def test_origin_strict_before_coercion_no_writes(setup, field, bad):
     assert database(sessions) == before and calls(m, p) == [0, 0, 0, 0]
 
 
-@pytest.mark.parametrize('value', [dict(purpose='unknown'), dict(purpose='cross_followup'),
-    dict(purpose='independent', source_run_id='source'),
-    dict(purpose='independent', request_message_id='message'), dict(purpose='independent', extra=1)])
+@pytest.mark.parametrize('value', [{'purpose': 'unknown'}, {'purpose': 'cross_followup'},
+    {'purpose': 'independent', 'source_run_id': 'source'},
+    {'purpose': 'independent', 'request_message_id': 'message'}, {'purpose': 'independent', 'extra': 1}])
 def test_invalid_origin_combinations(setup, value):
     d, sessions, _, _ = setup
     before = database(sessions)
@@ -606,6 +614,7 @@ def test_actual_reviewed_market_driver_orphan_and_admitted_execution(setup):
     target = d.create('c1', MarketInvestigationRequest(symbol='MU', as_of=DEMO_AS_OF, sector_benchmark='SOXX'),
         idempotency_key='m', correlation_id='corr', mode='auto', execution_authorization=authorization)
     from dataclasses import replace
+
     from agent.tools.registry import ToolRegistry
     counts = []
     counted_tools = ToolRegistry()
@@ -662,7 +671,6 @@ def test_event_loop_scheduling_gap_cannot_start_provider_after_deadline(setup):
 
 @pytest.mark.parametrize('outcome', ['expiry', 'pause', 'cancel', 'stale'])
 def test_cancellation_resistant_async_provider_cannot_block_lifecycle(setup, monkeypatch, outcome):
-    from agent.llm import ModelResponse
     d, sessions, m, p = setup
     d.lease_seconds = 60
     _, target, _ = pair(d)

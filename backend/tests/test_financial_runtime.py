@@ -1,18 +1,13 @@
 """Offline DB/provider gates for the domain-neutral financial runtime."""
 import asyncio
+import threading
 from collections import UserDict
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from types import MappingProxyType
-import threading
-from datetime import datetime, timedelta, timezone
-from concurrent.futures import ThreadPoolExecutor
+
 import pytest
-from sqlalchemy import create_engine, select, event
-from sqlalchemy.orm import sessionmaker, Session
-from sqlalchemy.exc import IntegrityError
-from db.base import Base
-from db.models import Conversation, AgentRun, AgentEvent, FinancialRun, FinancialInvocation, FinancialArtifact, ToolCall, ToolResult
-from agent.llm import ScriptedFakeModel
 from agent.shared import (
     AllocationConstraints,
     ArtifactRef,
@@ -30,56 +25,26 @@ from agent.shared import (
     PortfolioState,
     RunBudget,
     RuntimeContext,
-    SpecialistRegistry,
     SpecialistResult,
     SpecialistSpec,
     WorkflowRegistry,
 )
-from agent.tools.registry import ToolRegistry, ToolSpec
+from agent.tools.registry import ToolSpec
+from db.models import (
+    AgentEvent,
+    AgentRun,
+    FinancialArtifact,
+    FinancialInvocation,
+    FinancialRun,
+    ToolCall,
+    ToolResult,
+)
+from sqlalchemy import event, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, sessionmaker
+from tests.fakes import FakeDriver
 
 NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
-
-
-class FakeDriver:
-    def __init__(self, kind, stop_after_first=False):
-        self.kind = kind
-        self.stop_after_first = stop_after_first
-        self.specialists = SpecialistRegistry()
-        self.providers = []
-        for role in ('investigator', 'critic'):
-            provider = ScriptedFakeModel([{'kind': 'result', 'payload': {'role': role, 'action': 'finding', 'summary': role + ' independent result'}}])
-            self.providers.append(provider)
-            self.specialists.register(SpecialistSpec(role, provider, 'role: ' + role, frozenset({'readonly'})))
-
-    async def execute(self, ctx, state):
-        for role in ('investigator', 'critic'):
-            if any(result.role == role for result in state.results):
-                continue
-            result = await ctx.invoke(role, role + ':1', ctx.request)
-            state.results.append(result)
-            ctx.checkpoint(state)
-            if self.stop_after_first:
-                return None
-        if self.kind == 'market_investigation':
-            return MarketInvestigationArtifact(producing_run_id=ctx.run_id, symbol=ctx.request.symbol, as_of=ctx.request.as_of, status='partial', limitations=['offline fake evidence'])
-        return PortfolioProposalArtifact(producing_run_id=ctx.run_id, snapshot_id=ctx.request.portfolio_snapshot_id, as_of=ctx.request.as_of, current_weights={'CASH': 1}, proposed_weights={}, constraint_check=ConstraintCheck(status='unknown', unknowns=['offline']), status='insufficient_data')
-
-
-@pytest.fixture
-def setup(tmp_path):
-    engine = create_engine('sqlite:///' + str(tmp_path / 'runtime.db'), connect_args={'check_same_thread': False})
-    Base.metadata.create_all(engine)
-    sessions = sessionmaker(engine, expire_on_commit=False)
-    with sessions() as s:
-        s.add_all([Conversation(id='c1'), Conversation(id='c2')])
-        s.commit()
-    registry = WorkflowRegistry()
-    market, portfolio = FakeDriver('market_investigation'), FakeDriver('portfolio_rebalance')
-    registry.register(market)
-    registry.register(portfolio)
-    dispatcher = FinancialMASDispatcher(sessions, registry, ToolRegistry())
-    yield dispatcher, sessions, market, portfolio
-    engine.dispose()
 
 
 def market_run(dispatcher, mode='auto', key='market', budget=None):
@@ -204,7 +169,7 @@ def test_simultaneous_claims_only_one_executes(setup):
     d, sessions, market, _ = setup
     run = market_run(d)
     with ThreadPoolExecutor(2) as pool:
-        results = list(pool.map(lambda _: asyncio.run(d.start(run.id)), range(2)))
+        list(pool.map(lambda _: asyncio.run(d.start(run.id)), range(2)))
     assert d.get_run(run.id).status == 'completed'
     assert sum(len(p.calls) for p in market.providers) == 2
 
@@ -441,11 +406,11 @@ def test_immutable_artifact_rejects_replacement(setup):
     assert ArtifactStore(sessions).get(artifact_id, conversation_id='c1') == artifact
 
 
-@pytest.mark.parametrize('changed', [dict(mode='review'), dict(budget=RunBudget(max_model_calls=1)), dict(correlation_id='two')])
+@pytest.mark.parametrize('changed', [{'mode': 'review'}, {'budget': RunBudget(max_model_calls=1)}, {'correlation_id': 'two'}])
 def test_creation_key_compares_complete_immutable_effective_inputs(setup, changed):
     d, _, _, _ = setup
     request = MarketInvestigationRequest(symbol='MU', as_of=NOW)
-    options = dict(mode='auto', correlation_id='one')
+    options = {'mode': 'auto', 'correlation_id': 'one'}
     run = d.create('c1', request, idempotency_key='complete', **options)
     options.update(changed)
     with pytest.raises(FinancialConflict):
@@ -468,7 +433,7 @@ def test_creation_equivalent_defaults_and_generated_correlation_replay(setup):
         d.create('c1', request, idempotency_key='defaults', mode='auto', correlation_id=d.snapshot(run.id)['correlation_id'])
 
 
-@pytest.mark.parametrize('changed', [dict(mode='review'), dict(budget=RunBudget(max_model_calls=1)), dict(correlation_id='two'), {}])
+@pytest.mark.parametrize('changed', [{'mode': 'review'}, {'budget': RunBudget(max_model_calls=1)}, {'correlation_id': 'two'}, {}])
 def test_concurrent_creation_collision_checks_all_effective_inputs(setup, changed):
     d, sessions, _, _ = setup
     engine = sessions.kw['bind']
@@ -494,7 +459,7 @@ def test_concurrent_creation_collision_checks_all_effective_inputs(setup, change
                 barrier.wait(timeout=5)
     event.listen(engine, 'before_cursor_execute', before_conversation_lock)
     request = MarketInvestigationRequest(symbol='MU', as_of=NOW)
-    first = dict(mode='auto', correlation_id='one')
+    first = {'mode': 'auto', 'correlation_id': 'one'}
     second = dict(first, **changed)
     def create(options):
         try:

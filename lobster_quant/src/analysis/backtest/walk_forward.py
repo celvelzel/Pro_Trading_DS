@@ -11,20 +11,18 @@ Degradation from IS to OOS suggests overfitting.
 """
 
 from dataclasses import dataclass, field
-from typing import Optional
 
 import numpy as np
 import pandas as pd
 
+from ...data.models import BacktestResult
+from ...utils.logging import get_logger
 from .engine import BacktestEngine
 from .metrics import (
     calculate_max_drawdown,
     calculate_sharpe_ratio,
     calculate_sortino_ratio,
-    calculate_win_rate,
 )
-from ...data.models import BacktestResult, Trade
-from ...utils.logging import get_logger
 
 logger = get_logger()
 
@@ -119,7 +117,7 @@ class WalkForwardEngine:
         data: pd.DataFrame,
         score_series: pd.Series,
         symbol: str = "",
-        engine_params: Optional[dict] = None,
+        engine_params: dict | None = None,
     ) -> WalkForwardResult:
         """Run walk-forward analysis on historical data.
 
@@ -231,8 +229,8 @@ class WalkForwardEngine:
         train_end: pd.Timestamp,
         test_start: pd.Timestamp,
         test_end: pd.Timestamp,
-        engine_params: Optional[dict],
-    ) -> Optional[WalkForwardWindow]:
+        engine_params: dict | None,
+    ) -> WalkForwardWindow | None:
         """Run backtest on IS and OOS periods for a single window."""
         # Slice data
         train_mask = (df.index >= train_start) & (df.index <= train_end)

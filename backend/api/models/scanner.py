@@ -3,7 +3,8 @@ Lobster Quant - Scanner API Models
 Pydantic schemas for stock scanning and screening endpoints.
 """
 
-from typing import List, Literal
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from .stocks import SignalType
@@ -31,13 +32,13 @@ class StockResult(BaseModel):
     score: int = Field(..., ge=0, le=100)
     signalType: SignalType
     probability: int = Field(default=50, ge=0, le=100)
-    reasons: List[str]
+    reasons: list[str]
 
 
 class ScanResponse(BaseModel):
     """Response body for stock scanning."""
 
-    results: List[StockResult]
+    results: list[StockResult]
     total: int = Field(..., ge=0)
     market: str
     minScore: int = Field(..., ge=0, le=100)

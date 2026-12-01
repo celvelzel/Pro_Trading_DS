@@ -9,8 +9,7 @@ the caller reports the data as unavailable.
 
 import time
 import warnings
-from dataclasses import dataclass, field
-from typing import Optional
+from dataclasses import dataclass
 
 import pandas as pd
 
@@ -28,7 +27,7 @@ class OptionsResult:
     support: list[float]
     resistance: list[float]
     is_real: bool = True
-    expiration: Optional[str] = None
+    expiration: str | None = None
 
 
 class OptionsProvider:
@@ -43,7 +42,7 @@ class OptionsProvider:
     def __init__(self):
         self._cache: dict[str, tuple[float, OptionsResult]] = {}
 
-    def _get_cached(self, symbol: str) -> Optional[OptionsResult]:
+    def _get_cached(self, symbol: str) -> OptionsResult | None:
         """Return cached result if still valid."""
         if symbol in self._cache:
             ts, result = self._cache[symbol]
@@ -56,7 +55,7 @@ class OptionsProvider:
         """Store result in cache."""
         self._cache[symbol] = (time.time(), result)
 
-    def fetch_options(self, symbol: str) -> Optional[OptionsResult]:
+    def fetch_options(self, symbol: str) -> OptionsResult | None:
         """Fetch real options chain data from yfinance.
 
         Args:
@@ -248,7 +247,7 @@ class OptionsProvider:
 
 
 # Module-level singleton
-_options_provider: Optional[OptionsProvider] = None
+_options_provider: OptionsProvider | None = None
 
 
 def get_options_provider() -> OptionsProvider:

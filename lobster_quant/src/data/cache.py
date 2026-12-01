@@ -9,7 +9,7 @@ import pickle
 from collections import OrderedDict
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import pandas as pd
 
@@ -77,7 +77,7 @@ class DataCache:
     # Memory cache helpers (LRU)
     # ------------------------------------------------------------------
 
-    def _memory_get(self, key: str) -> Optional[Any]:
+    def _memory_get(self, key: str) -> Any | None:
         """Get from memory cache. Returns None if missing or expired."""
         if key not in self._memory_cache:
             return None
@@ -129,14 +129,14 @@ class DataCache:
         with open(self._meta_path(key), "w") as f:
             json.dump(meta, f)
 
-    def _read_disk(self, key: str) -> Optional[Any]:
+    def _read_disk(self, key: str) -> Any | None:
         """Read data from disk. Returns None if not found, expired, or unreadable."""
         meta_path = self._meta_path(key)
 
         # New format: metadata JSON exists
         if meta_path.exists():
             try:
-                with open(meta_path, "r") as f:
+                with open(meta_path) as f:
                     meta = json.load(f)
 
                 if self._is_expired(meta["cached_at"], meta.get("ttl", self.default_ttl)):
@@ -171,7 +171,7 @@ class DataCache:
     # Public API
     # ------------------------------------------------------------------
 
-    def get(self, key: str) -> Optional[Any]:
+    def get(self, key: str) -> Any | None:
         """Get data from cache if not expired.
 
         Checks memory first, then disk. Validates TTL at both levels.
@@ -199,7 +199,7 @@ class DataCache:
 
         return None
 
-    def set(self, key: str, data: Any, ttl: Optional[int] = None) -> None:
+    def set(self, key: str, data: Any, ttl: int | None = None) -> None:
         """Store data in both memory and disk cache.
 
         DataFrames are stored as parquet; other objects as pickle.
@@ -228,7 +228,7 @@ class DataCache:
                 self.cleanup_expired()
 
         except Exception as e:
-            raise CacheError(f"Failed to cache data for {key}: {e}")
+            raise CacheError(f"Failed to cache data for {key}: {e}") from e
 
     def delete(self, key: str) -> bool:
         """Delete data from both memory and disk cache.
@@ -302,7 +302,7 @@ class DataCache:
         removed = 0
         for meta_file in self.cache_dir.glob("*.meta.json"):
             try:
-                with open(meta_file, "r") as f:
+                with open(meta_file) as f:
                     meta = json.load(f)
 
                 if self._is_expired(meta["cached_at"], meta.get("ttl", self.default_ttl)):

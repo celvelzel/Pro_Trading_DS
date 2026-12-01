@@ -1,5 +1,5 @@
 """Strategy API Models."""
-from typing import List, Optional
+
 from pydantic import BaseModel, Field
 
 
@@ -24,9 +24,9 @@ class CreateStrategyRequest(BaseModel):
 
 class UpdateStrategyRequest(BaseModel):
     """Update strategy request."""
-    name: Optional[str] = Field(None, min_length=1, max_length=100)
-    description: Optional[str] = Field(None, max_length=500)
-    params: Optional[StrategyParamsRequest] = None
+    name: str | None = Field(None, min_length=1, max_length=100)
+    description: str | None = Field(None, max_length=500)
+    params: StrategyParamsRequest | None = None
 
 
 class StrategyResponse(BaseModel):
@@ -38,12 +38,12 @@ class StrategyResponse(BaseModel):
     logic: str
     isPreset: bool
     createdAt: str
-    updatedAt: Optional[str] = None
+    updatedAt: str | None = None
 
 
 class CompareStrategiesRequest(BaseModel):
     """Compare strategies request."""
-    strategyIds: List[str] = Field(..., min_length=2)
+    strategyIds: list[str] = Field(..., min_length=2)
     symbol: str
     startDate: str
     endDate: str
@@ -51,7 +51,7 @@ class CompareStrategiesRequest(BaseModel):
 
 class StrategyComparisonResponse(BaseModel):
     """Strategy comparison response."""
-    strategies: List[dict]
-    bestReturn: Optional[str] = None
-    bestSharpe: Optional[str] = None
-    lowestDrawdown: Optional[str] = None
+    strategies: list[dict]
+    bestReturn: str | None = None
+    bestSharpe: str | None = None
+    lowestDrawdown: str | None = None

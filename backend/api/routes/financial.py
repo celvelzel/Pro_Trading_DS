@@ -1,23 +1,31 @@
 """Synthetic read-only financial workflows, independent of General lifecycle."""
-from datetime import datetime, timezone
 import logging
+from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException
-from sqlalchemy import select
-
-from deployment import redis_url
 from agent.financial import build_financial_dispatcher
 from agent.financial_demo import DEMO_SNAPSHOT_ID, demo_snapshot_loader
 from agent.integration import CrossMASRequest, CrossMASRouter
 from agent.shared import ArtifactRef, ArtifactStore, FinancialConflict, MarketInvestigationArtifact
 from agent.shared.dispatch import aware
-from api.models.financial import (FinancialCreateResponse, FinancialRunAction,
-    FinancialRunListItem, FinancialRunListResponse,
-    FinancialRunResponse, MarketRunResult, PortfolioRunResult, FinancialWorkflowRequest,
-    FinancialLivePrepare, FinancialConstraintInput, FinancialConnectionCheck)
+from api.models.financial import (
+    FinancialConnectionCheck,
+    FinancialConstraintInput,
+    FinancialCreateResponse,
+    FinancialLivePrepare,
+    FinancialRunAction,
+    FinancialRunListItem,
+    FinancialRunListResponse,
+    FinancialRunResponse,
+    FinancialWorkflowRequest,
+    MarketRunResult,
+    PortfolioRunResult,
+)
 from db.models import AgentRun, Conversation, FinancialArtifact, FinancialRun
 from db.session import sync_session_factory
+from deployment import redis_url
+from fastapi import APIRouter, BackgroundTasks, HTTPException
+from sqlalchemy import select
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -74,7 +82,7 @@ async def parse_constraint_input(payload: FinancialConstraintInput):
 @router.post('/live/prepare')
 def prepare_live(payload: FinancialLivePrepare):
     from agent.financial_live import capture_inputs, save_dataset
-    from agent.tools.portfolio_snapshot import get_portfolio_snapshot, SnapshotInput
+    from agent.tools.portfolio_snapshot import SnapshotInput, get_portfolio_snapshot
     with sync_session_factory() as session:
         if session.get(Conversation, payload.conversation_id) is None:
             raise HTTPException(404, 'Conversation not found')
@@ -213,7 +221,7 @@ def _result(dispatcher, run_id):
         model = MarketRunResult if snapshot['mas_kind'] == 'market_investigation' else PortfolioRunResult
         live = (snapshot['execution_profile'] or '').startswith('live-financial-v1:')
         if live:
-            from agent.financial_live import load_dataset, PREFIX
+            from agent.financial_live import PREFIX, load_dataset
             data = load_dataset(sync_session_factory, snapshot['execution_profile'][len(PREFIX):], snapshot['conversation_id'])
             limitations.extend(data.limitations)
         return model(**{key: snapshot[key] for key in
@@ -230,7 +238,7 @@ def _create(payload, workflow, background):
     profile = None
     data = None
     if dataset_id:
-        from agent.financial_live import load_dataset, PREFIX
+        from agent.financial_live import PREFIX, load_dataset
         try:
             data = load_dataset(sync_session_factory, dataset_id, payload.conversation_id)
         except KeyError as exc:
@@ -357,8 +365,8 @@ def get_relations(run_id: str):
     dispatcher, _ = _assembly(())
     try:
         return {'relations': dispatcher.relations(run_id)}
-    except KeyError:
-        raise HTTPException(404, 'Financial run not found')
+    except KeyError as exc:
+        raise HTTPException(404, 'Financial run not found') from exc
 
 
 def _cancellation_peers(dispatcher, run_id, relations):
@@ -398,9 +406,13 @@ def _action(run_id, payload, action, background):
     relations = dispatcher.relations(run_id)
     combined = next((r for r in relations if r['relation_type'] == 'combined'), None)
     cancellation_peers = _cancellation_peers(dispatcher, run_id, relations) if action == 'cancel' else []
-    if action in {'approve', 'resume'} and combined and snapshot['mas_kind'] == 'portfolio_rebalance':
-        if dispatcher.snapshot(combined['source_run_id'])['status'] not in TERMINAL:
-            raise HTTPException(409, 'Paired Market must resolve before Portfolio approval or resume')
+    if (
+        action in {'approve', 'resume'}
+        and combined
+        and snapshot['mas_kind'] == 'portfolio_rebalance'
+        and dispatcher.snapshot(combined['source_run_id'])['status'] not in TERMINAL
+    ):
+        raise HTTPException(409, 'Paired Market must resolve before Portfolio approval or resume')
     try:
         getattr(dispatcher, action)(run_id, payload.expected_version)
     except FinancialConflict as exc:

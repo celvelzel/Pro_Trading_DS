@@ -1,24 +1,33 @@
 """Capture latest US/USD data once; workers only replay the frozen dataset."""
 from __future__ import annotations
+
 import hashlib
 import json
 import uuid
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Literal
-from pydantic import Field
-from deployment import financial_classifications_file, financial_portfolio_dir
-from agent.financial_config import ROOT, model_config, FinancialRoleModel, FinancialModelConfig
-from agent.shared import FinancialModel, ArtifactStore
+
 from agent.financial import build_financial_dispatcher
+from agent.financial_config import FinancialModelConfig, FinancialRoleModel, model_config
 from agent.integration import CrossMASRouter
-from agent.tools.market_history import (HistorySeries, HistoryBar, FixtureHistoryBackend,
-    MarketDependencies, Symbol)
-from agent.tools.market_events import EventRecord, FixtureEventBackend, EventDependencies
-from agent.tools.portfolio_snapshot import SnapshotRecord, Holding, ValuationQuote
-from agent.tools.portfolio_risk import AssetHistory, HistoryBar as RiskBar
+from agent.shared import ArtifactStore, FinancialModel
 from agent.tools.allocation import AssetClassification
+from agent.tools.market_events import EventDependencies, EventRecord, FixtureEventBackend
+from agent.tools.market_history import (
+    FixtureHistoryBackend,
+    HistoryBar,
+    HistorySeries,
+    MarketDependencies,
+    Symbol,
+)
+from agent.tools.portfolio_risk import AssetHistory
+from agent.tools.portfolio_risk import HistoryBar as RiskBar
+from agent.tools.portfolio_snapshot import Holding, SnapshotRecord, ValuationQuote
 from db.models import FinancialDataset
+from deployment import financial_classifications_file, financial_portfolio_dir
+from pydantic import Field
+
 from lobster_quant.src.storage.portfolio_store import PortfolioStore
 
 PREFIX = 'live-financial-v1:'
@@ -114,9 +123,9 @@ class YahooCapture:
             '当前提案的历史模拟是固定权重回顾情景，不代表历史当时生成的策略或未来收益。']
 
     def fetch(self, symbol):
+        import exchange_calendars as xcals
         import pandas as pd
         import yfinance as yf
-        import exchange_calendars as xcals
         ticker = yf.Ticker(symbol)
         daily = ticker.history(period='1y', interval='1d', auto_adjust=False,
             back_adjust=False, repair=False, timeout=12, raise_errors=True)
@@ -221,8 +230,11 @@ def capture_inputs(conversation_id, workflow, symbol='MU', sector_benchmark=None
     histories, risks, quotes, classes, events = [], [], [], {}, []
     for name in sorted(names):
         raw, adjusted, quote, classification, news = source.fetch(name)
-        histories.append(raw); risks.append(adjusted); quotes.append(quote)
-        classes[name] = classification; events.extend(news)
+        histories.append(raw)
+        risks.append(adjusted)
+        quotes.append(quote)
+        classes[name] = classification
+        events.extend(news)
     overrides_path = financial_classifications_file()
     if overrides_path.is_file():
         try:
@@ -259,7 +271,8 @@ def live_assembly(sessions, profile, enabled=('market_investigation','portfolio_
     if not profile.startswith(PREFIX):
         raise ValueError('Unsupported financial execution profile')
     data = load_dataset(sessions, profile[len(PREFIX):])
-    loader = lambda sid: data.snapshot.model_copy(deep=True) if data.snapshot and data.snapshot.snapshot_id == sid else None
+    def loader(sid):
+        return data.snapshot.model_copy(deep=True) if data.snapshot and data.snapshot.snapshot_id == sid else None
     if not enabled:
         from agent.shared import FinancialMASDispatcher
         return FinancialMASDispatcher(sessions, execution_profile=profile), None

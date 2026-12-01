@@ -7,7 +7,7 @@ from typing import Literal
 from .schemas import RunStatus
 
 
-class InvalidStateTransition(ValueError):
+class InvalidStateTransitionError(ValueError):
     pass
 
 
@@ -72,4 +72,4 @@ def transition(current: RunStatus | str, event: Transition | str) -> RunStatus:
     try:
         return _TRANSITIONS[(current, event)]  # type: ignore[return-value]
     except KeyError as exc:
-        raise InvalidStateTransition(f"Cannot apply {event!r} to {current!r}") from exc
+        raise InvalidStateTransitionError(f"Cannot apply {event!r} to {current!r}") from exc

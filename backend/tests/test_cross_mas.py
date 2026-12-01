@@ -9,23 +9,44 @@ from datetime import timedelta
 from hashlib import sha256
 
 import pytest
-from sqlalchemy import create_engine, select
-from sqlalchemy.orm import sessionmaker
-
 from agent.financial import build_financial_dispatcher
-from agent.financial_demo import (DEMO_AS_OF, DEMO_SNAPSHOT_ID, demo_snapshot_loader,
-    demo_market_dependencies, demo_histories, demo_classifications)
+from agent.financial_demo import (
+    DEMO_AS_OF,
+    DEMO_SNAPSHOT_ID,
+    demo_classifications,
+    demo_histories,
+    demo_market_dependencies,
+    demo_snapshot_loader,
+)
 from agent.integration import CrossMASRequest, CrossMASRouter
 from agent.llm import ScriptedFakeModel
-from agent.portfolio_mas import PortfolioDriver, PortfolioDependencies, SyntheticPortfolioModel
 from agent.market_mas import SyntheticMarketModel
-from agent.shared import (ArtifactStore, BudgetExhausted, CrossMASEnvelope,
-    FinancialConflict, MarketInvestigationRequest, PortfolioReviewRequest, RunBudget,
-    WorkflowRegistry, FinancialMASDispatcher, FinancialExecutionAuthorization,
-    FinancialExecutionAuthorizationError)
+from agent.portfolio_mas import PortfolioDependencies, PortfolioDriver, SyntheticPortfolioModel
+from agent.shared import (
+    ArtifactStore,
+    BudgetExhausted,
+    CrossMASEnvelope,
+    FinancialConflict,
+    FinancialExecutionAuthorization,
+    FinancialExecutionAuthorizationError,
+    FinancialMASDispatcher,
+    MarketInvestigationRequest,
+    PortfolioReviewRequest,
+    RunBudget,
+    WorkflowRegistry,
+)
 from db.base import Base
-from db.models import (Conversation, AgentRun, AgentEvent, FinancialArtifact,
-    FinancialInvocation, ToolResult, ToolCall)
+from db.models import (
+    AgentEvent,
+    AgentRun,
+    Conversation,
+    FinancialArtifact,
+    FinancialInvocation,
+    ToolCall,
+    ToolResult,
+)
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import sessionmaker
 
 
 @pytest.fixture
@@ -50,10 +71,10 @@ def assembly(tmp_path):
                 'portfolio_rebalance': {r: SyntheticPortfolioModel(r) for r in
                 ('coordinator', 'opportunity', 'risk', 'constraint', 'verifier')}}
             providers['market_investigation']['price_volume'] = market_provider
-            kwargs = dict(demo=False, execution_profile=profile, providers=providers,
-                market_dependencies=history, event_dependencies=events,
-                portfolio_dependencies=PortfolioDependencies(demo_snapshot_loader,
-                    lambda snapshot, as_of: demo_histories(), demo_classifications()))
+            kwargs = {'demo': False, 'execution_profile': profile, 'providers': providers,
+                'market_dependencies': history, 'event_dependencies': events,
+                'portfolio_dependencies': PortfolioDependencies(demo_snapshot_loader,
+                    lambda snapshot, as_of: demo_histories(), demo_classifications())}
         d = build_financial_dispatcher(sessions, enabled=enabled, clock=lambda: now[0],
             portfolio_artifact_resolver=lambda *args: router.artifact_resolver(*args), **kwargs)
         router = CrossMASRouter(d, ArtifactStore(sessions), loader,
@@ -229,13 +250,16 @@ def test_invalid_envelopes_and_scoped_consumption_rejected_without_counter_chang
             router.artifact_resolver(pair.portfolio_run_id, 'c', inputs().portfolio)
         assert not any(r['relation_type'] == 'artifact_selection' for r in d.relations(pair.portfolio_run_id))
         return
-    if attack == 'as_of': bad.as_of += timedelta(days=1)
-    if attack == 'schema': bad.payload_ref = bad.payload_ref.model_copy(update={'schema_version': 2})
+    if attack == 'as_of':
+        bad.as_of += timedelta(days=1)
+    if attack == 'schema':
+        bad.payload_ref = bad.payload_ref.model_copy(update={'schema_version': 2})
     if attack == 'future':
         bad.created_at = now[0] + timedelta(seconds=1)
     if attack == 'expired':
         now[0] += timedelta(seconds=31)
-    if attack == 'causation': bad.causation_id = 'unknown'
+    if attack == 'causation':
+        bad.causation_id = 'unknown'
     before = [d.snapshot(r) for r in (pair.market_run_id, pair.portfolio_run_id)]
     with pytest.raises((ValueError, FinancialConflict)):
         router.admit(pair.market_run_id, pair.portfolio_run_id, bad,

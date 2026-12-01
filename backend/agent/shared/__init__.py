@@ -1,7 +1,6 @@
 """Explicit shared financial exports; no domain driver imports."""
 from .artifact_store import ArtifactStore
 from .contracts import (
-    MASKind,
     AllocationConstraints,
     ArtifactRef,
     Checkpoint,
@@ -15,6 +14,7 @@ from .contracts import (
     MarketInvestigationArtifact,
     MarketInvestigationRequest,
     MarketState,
+    MASKind,
     NumericFact,
     PortfolioProposalArtifact,
     PortfolioReviewRequest,

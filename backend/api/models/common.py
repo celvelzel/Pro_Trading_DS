@@ -3,7 +3,8 @@ Lobster Quant - Common API Models
 Shared response wrappers and error types.
 """
 
-from typing import Generic, Optional, TypeVar
+from typing import Generic, TypeVar
+
 from pydantic import BaseModel, Field
 
 T = TypeVar("T")
@@ -14,7 +15,7 @@ class ApiResponse(BaseModel, Generic[T]):
 
     data: T
     success: bool = True
-    message: Optional[str] = None
+    message: str | None = None
 
 
 class ApiError(BaseModel):
@@ -29,8 +30,8 @@ class ErrorDetail(BaseModel):
 
     code: str = Field(..., description="Machine-readable error code, e.g. NOT_FOUND")
     message: str = Field(..., description="Human-readable error message")
-    detail: Optional[str] = Field(None, description="Additional detail")
-    source: Optional[str] = Field(
+    detail: str | None = Field(None, description="Additional detail")
+    source: str | None = Field(
         None, description="Which external source failed, when the failure came from one"
     )
 

@@ -3,15 +3,16 @@ Lobster Quant - Alpha Vantage Provider
 Data provider implementation using Alpha Vantage API for US and HK stocks.
 """
 
-from typing import Optional, cast
+import contextlib
 from datetime import datetime, timedelta
+from typing import cast
 
 import pandas as pd
 import requests
 
-from .base import DataProvider, DataProviderFactory, RateLimiter
 from ...utils.exceptions import DataFetchError
 from ...utils.logging import get_logger
+from .base import DataProvider, DataProviderFactory, RateLimiter
 
 logger = get_logger()
 
@@ -32,7 +33,7 @@ class AlphaVantageProvider(DataProvider):
         )
         self._api_key = api_key
 
-    def fetch_daily(self, symbol: str, years: int = 3) -> Optional[pd.DataFrame]:
+    def fetch_daily(self, symbol: str, years: int = 3) -> pd.DataFrame | None:
         """Fetch daily OHLCV data from Alpha Vantage.
 
         Args:
@@ -112,22 +113,20 @@ class AlphaVantageProvider(DataProvider):
                 return None
 
             # Remove timezone if present (shouldn't be for AV, but safe)
-            try:
+            with contextlib.suppress(TypeError, AttributeError):
                 df.index = df.index.tz_localize(None)  # type: ignore[union-attr]
-            except (TypeError, AttributeError):
-                pass
 
             logger.debug(f"Fetched {len(df)} daily rows for {symbol} from Alpha Vantage")
             return df
 
         except requests.RequestException as e:
             logger.error(f"Network error fetching {symbol} from Alpha Vantage: {e}")
-            raise DataFetchError(symbol, self.name, str(e))
+            raise DataFetchError(symbol, self.name, str(e)) from e
         except DataFetchError:
             raise
         except Exception as e:
             logger.error(f"Failed to fetch daily data for {symbol}: {e}")
-            raise DataFetchError(symbol, self.name, str(e))
+            raise DataFetchError(symbol, self.name, str(e)) from e
 
     def health_check(self) -> bool:
         """Check if Alpha Vantage API is accessible.

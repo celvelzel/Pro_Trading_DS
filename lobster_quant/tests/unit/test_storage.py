@@ -2,9 +2,9 @@
 Unit tests for storage layer.
 """
 
+import json
 import shutil
 import tempfile
-import json
 from datetime import datetime
 from pathlib import Path
 

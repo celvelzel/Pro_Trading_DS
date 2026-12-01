@@ -8,9 +8,8 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 import httpx
-from pydantic import BaseModel, Field
-
 from deployment import ai_api_key, ai_base_url, ai_model
+from pydantic import BaseModel, Field
 
 
 class ModelProviderError(RuntimeError):
@@ -59,7 +58,7 @@ class OpenAICompatibleModel:
     timeout_seconds: float = 60.0
 
     @classmethod
-    def from_env(cls) -> "OpenAICompatibleModel":
+    def from_env(cls) -> OpenAICompatibleModel:
         return cls(
             base_url=ai_base_url().rstrip("/"),
             api_key=ai_api_key(),

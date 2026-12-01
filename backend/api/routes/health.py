@@ -4,10 +4,11 @@ Endpoints for monitoring data source health and status.
 """
 
 
+from typing import Any
+
+from api.deps import get_data_engine_dep
 from deployment import ai_api_key, redis_url
 from fastapi import APIRouter, HTTPException
-from typing import Dict, Any
-from api.deps import get_data_engine_dep
 
 router = APIRouter()
 
@@ -21,8 +22,8 @@ async def liveness() -> dict[str, str]:
 async def readiness() -> dict:
     checks: dict[str, dict[str, str]] = {}
     try:
-        from sqlalchemy import text
         from db.session import sync_engine
+        from sqlalchemy import text
 
         with sync_engine().connect() as connection:
             connection.execute(text("SELECT 1"))
@@ -42,7 +43,7 @@ async def readiness() -> dict:
 
 
 @router.get("/data-sources")
-async def get_data_sources_status() -> Dict[str, Any]:
+async def get_data_sources_status() -> dict[str, Any]:
     """
     Get status of all data source pools.
 
@@ -56,11 +57,11 @@ async def get_data_sources_status() -> Dict[str, Any]:
         raise HTTPException(
             status_code=500,
             detail=f"Failed to get data source status: {str(e)}"
-        )
+        ) from e
 
 
 @router.get("/data-sources/{market}")
-async def get_market_status(market: str) -> Dict[str, Any]:
+async def get_market_status(market: str) -> dict[str, Any]:
     """
     Get status of a specific market's fallback chain.
 
@@ -87,4 +88,4 @@ async def get_market_status(market: str) -> Dict[str, Any]:
         raise HTTPException(
             status_code=500,
             detail=f"Failed to get market status: {str(e)}"
-        )
+        ) from e

@@ -4,10 +4,9 @@ Endpoints for fetching backtest history, simulation history, and signal/alert hi
 for a specific strategy.
 """
 
-from fastapi import APIRouter, HTTPException, Query
-from typing import List, Optional
 import os
 
+from fastapi import APIRouter, HTTPException, Query
 from services.alert_rules import get_alert_store
 
 router = APIRouter()
@@ -48,7 +47,7 @@ async def get_strategy_backtests(strategy_id: str):
             for i, r in enumerate(results)
         ]
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 # ---------------------------------------------------------------------------
@@ -98,7 +97,7 @@ async def get_strategy_simulations(
             ],
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 # ---------------------------------------------------------------------------
@@ -147,4 +146,4 @@ async def get_strategy_signals(strategy_id: str):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e

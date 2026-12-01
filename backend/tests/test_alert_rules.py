@@ -6,14 +6,9 @@ The alerts API route and the background monitor both evaluate rules through
 check that both callers agree on them.
 """
 
-import os
-import sys
 from unittest.mock import patch
 
 import pytest
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 from services import alert_monitor, alert_rules
 from services.alert_rules import evaluate_rule
 

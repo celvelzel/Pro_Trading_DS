@@ -1,8 +1,10 @@
 """Deterministic close-to-close allocation simulation, independent of strategy backtests."""
 from __future__ import annotations
-from decimal import Decimal, localcontext
+
+from collections.abc import Mapping
 from datetime import date
-from typing import Mapping
+from decimal import Decimal, localcontext
+
 from .portfolio_risk import align_prices, decimal_value
 
 
@@ -48,7 +50,7 @@ class AllocationSimulator:
                 return {s: post*w for s,w in weights.items()}, turnover*rate, turnover
             values, cost, turnover = rebalance({"CASH": initial})
             total_cost, total_turnover = cost, turnover
-            path = [dict(date=days[0], net_value=sum(values.values()), cost=cost, turnover=turnover)]
+            path = [{"date": days[0], "net_value": sum(values.values()), "cost": cost, "turnover": turnover}]
             # Target is fixed before the first bar; day i gains use holdings fixed at day i-1.
             for i in range(1, len(days)):
                 for symbol in assets:
@@ -58,8 +60,8 @@ class AllocationSimulator:
                     values, cost, turnover = rebalance(values)
                     total_cost += cost
                     total_turnover += turnover
-                path.append(dict(date=days[i], net_value=sum(values.values()), cost=cost, turnover=turnover))
+                path.append({"date": days[i], "net_value": sum(values.values()), "cost": cost, "turnover": turnover})
             final = path[-1]["net_value"]
-            return dict(path=path, total_cost=total_cost, total_turnover=total_turnover,
-                        total_return=final/initial-1, final_weights={s:v/final for s,v in values.items()},
-                        warnings=["noncommon_dates_excluded"] if dropped else [])
+            return {"path": path, "total_cost": total_cost, "total_turnover": total_turnover,
+                        "total_return": final/initial-1, "final_weights": {s:v/final for s,v in values.items()},
+                        "warnings": ["noncommon_dates_excluded"] if dropped else []}

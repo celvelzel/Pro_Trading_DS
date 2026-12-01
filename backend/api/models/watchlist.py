@@ -3,8 +3,8 @@ Watchlist API Models
 Pydantic models for watchlist CRUD operations.
 """
 
+
 from pydantic import BaseModel, Field
-from typing import Optional
 
 
 class WatchlistResponse(BaseModel):
@@ -37,4 +37,4 @@ class UpdateTagsRequest(BaseModel):
 class BulkAddSymbolsRequest(BaseModel):
     """Request to add multiple symbols to watchlist and optionally a group."""
     symbols: list[str]
-    group: Optional[str] = None
+    group: str | None = None

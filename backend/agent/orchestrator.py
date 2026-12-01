@@ -2,20 +2,18 @@
 
 from __future__ import annotations
 
-import asyncio
 import uuid
-from typing import Any, Callable
-
-from sqlalchemy import select
+from collections.abc import Callable
 
 from db.models.agent import AgentRun, Plan, Step, ToolCall, ToolResult
 from db.repositories.agent import append_event
+from sqlalchemy import select
 
 from .context_builder import ContextBuilder
 from .llm import ModelProvider, ModelProviderError
 from .planner import Planner
-from .schemas import PlanSpec, ToolResultEnvelope, ToolStatus
-from .state_machine import InvalidStateTransition, transition
+from .schemas import ToolStatus
+from .state_machine import transition
 from .tools import default_registry
 from .tools.executor import ToolExecutor
 

@@ -7,7 +7,7 @@ import threading
 import time
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import Any, Optional, cast
+from typing import Any, cast
 
 import pandas as pd
 
@@ -50,11 +50,11 @@ class DataProvider(ABC):
         self,
         name: str,
         timeout: int = 10,
-        rate_limiter: Optional[RateLimiter] = None,
+        rate_limiter: RateLimiter | None = None,
     ):
         self._name = name
         self._timeout = timeout
-        self._last_health_check: Optional[datetime] = None
+        self._last_health_check: datetime | None = None
         self._health_status: bool = True
         self._rate_limiter = rate_limiter
 
@@ -79,7 +79,7 @@ class DataProvider(ABC):
             self._rate_limiter.acquire()
 
     @abstractmethod
-    def fetch_daily(self, symbol: str, years: int = 3) -> Optional[pd.DataFrame]:
+    def fetch_daily(self, symbol: str, years: int = 3) -> pd.DataFrame | None:
         """Fetch daily OHLCV data.
 
         Args:
@@ -91,7 +91,7 @@ class DataProvider(ABC):
         """
         pass
 
-    def fetch_weekly(self, symbol: str, years: int = 3) -> Optional[pd.DataFrame]:
+    def fetch_weekly(self, symbol: str, years: int = 3) -> pd.DataFrame | None:
         """Fetch weekly OHLCV data. Default: resample from daily."""
         daily = self.fetch_daily(symbol, years)
         if daily is None or daily.empty:
@@ -104,7 +104,7 @@ class DataProvider(ABC):
         )
         return result
 
-    def fetch_monthly(self, symbol: str, years: int = 3) -> Optional[pd.DataFrame]:
+    def fetch_monthly(self, symbol: str, years: int = 3) -> pd.DataFrame | None:
         """Fetch monthly OHLCV data. Default: resample from daily."""
         daily = self.fetch_daily(symbol, years)
         if daily is None or daily.empty:
@@ -117,7 +117,7 @@ class DataProvider(ABC):
         )
         return result
 
-    def fetch_stock_data(self, symbol: str, years: int = 3) -> Optional[StockData]:
+    def fetch_stock_data(self, symbol: str, years: int = 3) -> StockData | None:
         """Fetch complete stock data with all timeframes.
 
         Args:
@@ -139,9 +139,9 @@ class DataProvider(ABC):
                 symbol=symbol, daily=daily, weekly=weekly, monthly=monthly, source=self.name
             )
         except Exception as e:
-            raise DataProviderError(f"Failed to fetch stock data for {symbol}: {e}")
+            raise DataProviderError(f"Failed to fetch stock data for {symbol}: {e}") from e
 
-    def fetch_options(self, symbol: str) -> Optional[OptionsData]:
+    def fetch_options(self, symbol: str) -> OptionsData | None:
         """Fetch options chain data.
 
         Args:

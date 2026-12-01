@@ -3,13 +3,13 @@ Lobster Quant - Mock Data Provider
 Test data provider with synthetic data generation.
 """
 
-from typing import Optional
-from datetime import datetime, timedelta
-import pandas as pd
-import numpy as np
+from datetime import datetime
 
-from .base import DataProvider, DataProviderFactory
+import numpy as np
+import pandas as pd
+
 from ...utils.logging import get_logger
+from .base import DataProvider, DataProviderFactory
 
 logger = get_logger()
 

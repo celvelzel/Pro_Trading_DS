@@ -13,7 +13,11 @@ from lobster_quant.src.config.scoring import (
     validate_scoring_weight_sum,
 )
 from lobster_quant.src.config.settings import Settings, get_settings, reload_settings
-from lobster_quant.src.config.validation import validate_market_config, validate_settings, validate_weight_sum
+from lobster_quant.src.config.validation import (
+    validate_market_config,
+    validate_settings,
+    validate_weight_sum,
+)
 
 
 class TestSettings:

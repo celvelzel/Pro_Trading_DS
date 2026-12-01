@@ -6,25 +6,19 @@ code, a message, the request identifier and a top level detail. A client
 that can read one error can read them all.
 """
 
-import os
-import sys
 import json
 
 import pytest
+from api.error_handler import DataFetchError, build_error_response, handle_data_errors
 from fastapi import Body, FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from api.error_handler import DataFetchError, build_error_response, handle_data_errors
 from main import (
     app,
     general_exception_handler,
     http_exception_handler,
     validation_exception_handler,
 )
-
 
 client = TestClient(app)
 
@@ -46,7 +40,7 @@ def error_client():
         raise HTTPException(status_code=404, detail="the resource is gone")
 
     @test_app.post("/validate")
-    async def validate(payload: dict = Body(...)):
+    async def validate(payload: dict = Body(...)):  # noqa: B008 - fastapi reads the default
         return payload
 
     @test_app.get("/boom")

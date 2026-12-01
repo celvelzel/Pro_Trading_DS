@@ -3,8 +3,8 @@ Signal Stats API Router.
 Endpoints for signal win rate statistics and performance tracking.
 """
 
+
 from fastapi import APIRouter, HTTPException, Query
-from typing import Optional
 
 router = APIRouter()
 
@@ -14,8 +14,8 @@ DATA_DIR = "../lobster_quant/data"
 @router.get("/stats")
 async def get_signal_stats(
     lookback: str = Query(default="30d", description="Lookback period (e.g. 7d, 30d, 90d)"),
-    strategy_id: Optional[str] = Query(default=None, description="Filter by strategy ID"),
-    symbol: Optional[str] = Query(default=None, description="Filter by symbol"),
+    strategy_id: str | None = Query(default=None, description="Filter by strategy ID"),
+    symbol: str | None = Query(default=None, description="Filter by symbol"),
 ):
     """Get signal win rate statistics.
 
@@ -37,17 +37,17 @@ async def get_signal_stats(
 
         return stats
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.get("/history")
 async def get_signal_history(
     lookback: str = Query(default="30d", description="Lookback period"),
-    strategy_id: Optional[str] = Query(default=None),
-    symbol: Optional[str] = Query(default=None),
-    signal_type: Optional[str] = Query(default=None, description="Filter by signal type"),
+    strategy_id: str | None = Query(default=None),
+    symbol: str | None = Query(default=None),
+    signal_type: str | None = Query(default=None, description="Filter by signal type"),
     limit: int = Query(default=50, ge=1, le=500),
 ):
     """Get signal history with outcomes.
@@ -93,9 +93,9 @@ async def get_signal_history(
             for s in signals
         ]
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.post("/record")
@@ -105,7 +105,7 @@ async def record_signal(
     score: float,
     probability_up: float,
     entry_price: float,
-    strategy_id: Optional[str] = None,
+    strategy_id: str | None = None,
 ):
     """Record a new signal for tracking.
 
@@ -126,7 +126,7 @@ async def record_signal(
 
         return {"signalId": signal_id, "status": "recorded"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 def _parse_lookback(lookback: str) -> int:
@@ -138,6 +138,6 @@ def _parse_lookback(lookback: str) -> int:
             if days <= 0 or days > 365:
                 raise ValueError(f"Lookback must be between 1 and 365 days, got {days}")
             return days
-        except ValueError:
-            raise ValueError(f"Invalid lookback format: {lookback}. Use format like '7d', '30d'")
+        except ValueError as exc:
+            raise ValueError(f"Invalid lookback format: {lookback}. Use format like '7d', '30d'") from exc
     raise ValueError(f"Invalid lookback format: {lookback}. Use format like '7d', '30d'")

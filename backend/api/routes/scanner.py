@@ -5,15 +5,15 @@ Endpoints for stock scanning and screening.
 
 import json
 import logging
-from fastapi import APIRouter, HTTPException
-from fastapi.responses import StreamingResponse
-from typing import List
-logger = logging.getLogger(__name__)
 
-from api.models.scanner import ScanRequest, StockResult, ScanResponse
-from api.models.stocks import SignalType
 from api.deps import get_data_engine_dep, get_indicator_engine_dep
 from api.error_handler import DataFetchError, handle_data_errors
+from api.models.scanner import ScanRequest, ScanResponse, StockResult
+from api.models.stocks import SignalType
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
+
+logger = logging.getLogger(__name__)
 
 
 def _map_signal_type(lobster_type: str) -> SignalType:
@@ -59,16 +59,16 @@ A_STOCK_LIST = [
 async def scan_stocks(request: ScanRequest):
     """
     Scan stocks based on market and minimum score.
-    
+
     Args:
         request: Scan request with market and minScore
-    
+
     Returns:
         List of stocks meeting the criteria
     """
     try:
         from lobster_quant.src.analysis.signals import SignalGenerator
-        
+
         # Get stock list based on market
         if request.market == "US":
             stock_list = US_STOCK_LIST
@@ -78,28 +78,28 @@ async def scan_stocks(request: ScanRequest):
             stock_list = A_STOCK_LIST
         else:
             raise HTTPException(status_code=400, detail=f"Invalid market: {request.market}")
-        
+
         data_engine = get_data_engine_dep()
         indicator_engine = get_indicator_engine_dep()
         signal_gen = SignalGenerator()
-        
+
         results = []
-        
+
         for symbol in stock_list:
             try:
                 stock_data = data_engine.fetch_stock(symbol)
                 if stock_data is None:
                     continue
-                
+
                 df = indicator_engine.compute_all(stock_data.daily)
                 signal = signal_gen.generate_signal(df)
                 signal.symbol = symbol
-                
+
                 # Filter by minimum score
                 if signal.score >= request.minScore:
                     latest = df.iloc[-1]
                     prev = df.iloc[-2] if len(df) > 1 else latest
-                    
+
                     results.append(StockResult(
                         symbol=symbol,
                         name=symbol,  # lobster_quant StockData doesn't have name field
@@ -115,10 +115,10 @@ async def scan_stocks(request: ScanRequest):
                 # Skip stocks that fail to process
                 logger.warning(f"Failed to scan {symbol}: {e}")
                 continue
-        
+
         # Sort by score descending
         results.sort(key=lambda x: x.score, reverse=True)
-        
+
         return ScanResponse(
             results=results,
             total=len(results),
@@ -128,7 +128,7 @@ async def scan_stocks(request: ScanRequest):
     except HTTPException:
         raise
     except Exception as e:
-        raise DataFetchError(detail=str(e), source="data_engine")
+        raise DataFetchError(detail=str(e), source="data_engine") from e
 
 
 @router.post("/scan/stream")
@@ -218,4 +218,4 @@ async def scan_stocks_stream(request: ScanRequest):
     except HTTPException:
         raise
     except Exception as e:
-        raise DataFetchError(detail=str(e), source="data_engine")
+        raise DataFetchError(detail=str(e), source="data_engine") from e

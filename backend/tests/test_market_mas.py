@@ -1,19 +1,25 @@
 """SQLite + actual W2 tools; synthetic fixtures, no remote calls."""
 import asyncio
 import json
-from pathlib import Path
 from datetime import datetime, timedelta
+from pathlib import Path
+
 import pytest
-from sqlalchemy import create_engine, select
-from sqlalchemy.orm import sessionmaker
-from db.base import Base
-from db.models import Conversation, ToolCall, ToolResult, FinancialInvocation
-from agent.llm import ScriptedFakeModel, ModelProviderError, ModelResponse
-from agent.shared import FinancialMASDispatcher, WorkflowRegistry, MarketInvestigationRequest, RunBudget
-from agent.tools.registry import ToolRegistry
-from agent.tools import market_history, market_events, anomaly
+from agent.llm import ModelProviderError, ModelResponse, ScriptedFakeModel
 from agent.market_mas import MarketCoordinator, SyntheticMarketModel
 from agent.market_mas.driver import ROLES
+from agent.shared import (
+    FinancialMASDispatcher,
+    MarketInvestigationRequest,
+    RunBudget,
+    WorkflowRegistry,
+)
+from agent.tools import anomaly, market_events, market_history
+from agent.tools.registry import ToolRegistry
+from db.base import Base
+from db.models import Conversation, FinancialInvocation, ToolCall, ToolResult
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import sessionmaker
 
 
 def providers(check=None, forged=False):
@@ -367,7 +373,7 @@ def test_reusable_synthetic_policy_separate_calls_and_contexts(tmp_path, case):
     assert finish(d, run).status == 'completed'
     with sessions() as s:
         calls = s.scalars(select(FinancialInvocation).where(FinancialInvocation.kind == 'model')).all()
-        assert set(c.role for c in calls) == set(ROLES)
+        assert {c.role for c in calls} == set(ROLES)
     assert json.loads(d.get_run(run.id).final_answer)['status'] == 'partial'
 
 
@@ -381,6 +387,7 @@ def test_actual_legacy_driver_upgrade_result_before_checkpoint(tmp_path, monkeyp
     import sys
     import types
     from datetime import timezone
+
     from agent.shared.dispatch import RuntimeContext
 
     # Immutable pre-unit-fix blob, rather than a simulated legacy checkpoint.

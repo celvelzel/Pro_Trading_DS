@@ -1,13 +1,15 @@
 import asyncio
 import json
-from datetime import datetime, timedelta, timezone, date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
-from agent.tools.registry import ToolRegistry
+from agent.tools import anomaly
+from agent.tools import market_events as events
+from agent.tools import market_history as history
 from agent.tools.executor import ToolExecutor
-from agent.tools import market_history as history, market_events as events, anomaly
+from agent.tools.registry import ToolRegistry
+from pydantic import ValidationError
 
 PACK = json.loads((Path(__file__).resolve().parents[2] / "eval/fixtures/market/packs.json").read_text())
 

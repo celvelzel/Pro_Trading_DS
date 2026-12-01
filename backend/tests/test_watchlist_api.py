@@ -7,19 +7,14 @@ read/write round trip that the API routes rely on.
 """
 
 import json
-import os
-import sys
 
 import pytest
-from fastapi.testclient import TestClient
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 from api.routes import watchlist as watchlist_routes
-from lobster_quant.src.data.models import Watchlist
-from lobster_quant.src.storage.watchlist_store import WatchlistStore
+from fastapi.testclient import TestClient
 from main import app
 
+from lobster_quant.src.data.models import Watchlist
+from lobster_quant.src.storage.watchlist_store import WatchlistStore
 
 client = TestClient(app)
 

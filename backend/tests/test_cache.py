@@ -3,7 +3,7 @@ Tests for backend.api.cache — in-memory response cache.
 """
 
 import pytest
-from api.cache import make_cache_key, cache_get, cache_set, cache_clear
+from api.cache import cache_clear, cache_get, cache_set, make_cache_key
 
 
 @pytest.fixture(autouse=True)

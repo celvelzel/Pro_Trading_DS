@@ -1,14 +1,15 @@
 """Simulation API Router."""
-from fastapi import APIRouter, HTTPException
-from typing import List, Optional
-
 
 from api.models.simulation import (
-    SimulationRequest, RunAllSimulationRequest,
-    SimulatedTradeResponse, DailySnapshotResponse,
-    SimulationResultResponse, PerformanceResponse,
-    AddFromAlertRequest
+    AddFromAlertRequest,
+    DailySnapshotResponse,
+    PerformanceResponse,
+    RunAllSimulationRequest,
+    SimulatedTradeResponse,
+    SimulationRequest,
+    SimulationResultResponse,
 )
+from fastapi import APIRouter, HTTPException
 
 router = APIRouter()
 
@@ -37,10 +38,10 @@ async def run_simulation(request: SimulationRequest):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
-@router.post("/run-all", response_model=List[SimulationResultResponse])
+@router.post("/run-all", response_model=list[SimulationResultResponse])
 async def run_all_simulations(request: RunAllSimulationRequest):
     """Run simulation for all strategies."""
     try:
@@ -67,11 +68,11 @@ async def run_all_simulations(request: RunAllSimulationRequest):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
-@router.get("/trades", response_model=List[SimulatedTradeResponse])
-async def list_trades(strategy_id: str, status: Optional[str] = None):
+@router.get("/trades", response_model=list[SimulatedTradeResponse])
+async def list_trades(strategy_id: str, status: str | None = None):
     """List simulated trades."""
     try:
         from lobster_quant.src.storage.simulation_store import SimulationStore
@@ -96,10 +97,10 @@ async def list_trades(strategy_id: str, status: Optional[str] = None):
             for t in trades
         ]
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
-@router.get("/snapshots", response_model=List[DailySnapshotResponse])
+@router.get("/snapshots", response_model=list[DailySnapshotResponse])
 async def list_snapshots(strategy_id: str, days: int = 30):
     """List daily snapshots."""
     try:
@@ -110,15 +111,16 @@ async def list_snapshots(strategy_id: str, days: int = 30):
 
         return [_snapshot_to_response(s) for s in snapshots]
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.get("/performance", response_model=PerformanceResponse)
 async def get_performance(strategy_id: str, window: str = "1M"):
     """Get performance metrics."""
     try:
-        from lobster_quant.src.storage.simulation_store import SimulationStore
         import pandas as pd
+
+        from lobster_quant.src.storage.simulation_store import SimulationStore
 
         store = SimulationStore()
 
@@ -138,7 +140,7 @@ async def get_performance(strategy_id: str, window: str = "1M"):
             )
 
         # Calculate metrics from SimulatedTrade pnlPercent values
-        returns_list: List[float] = [
+        returns_list: list[float] = [
             t.pnlPercent for t in trades if t.pnlPercent is not None
         ]
         returns_series = pd.Series(returns_list, dtype=float)
@@ -178,7 +180,7 @@ async def get_performance(strategy_id: str, window: str = "1M"):
             totalTrades=len(trades)
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.post("/add-from-alert", response_model=SimulatedTradeResponse)
@@ -189,10 +191,11 @@ async def add_from_alert(request: AddFromAlertRequest):
     """
     try:
         from datetime import datetime
-        from lobster_quant.src.core.strategy_manager import StrategyManager
-        from lobster_quant.src.storage.simulation_store import SimulationStore
-        from lobster_quant.src.data.models import SimulatedTrade
+
         from lobster_quant.src.core.data_engine import get_data_engine
+        from lobster_quant.src.core.strategy_manager import StrategyManager
+        from lobster_quant.src.data.models import SimulatedTrade
+        from lobster_quant.src.storage.simulation_store import SimulationStore
 
         # Get the first available strategy
         manager = StrategyManager()
@@ -254,10 +257,10 @@ async def add_from_alert(request: AddFromAlertRequest):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
-def _snapshot_to_response(snapshot) -> Optional[DailySnapshotResponse]:
+def _snapshot_to_response(snapshot) -> DailySnapshotResponse | None:
     """Convert DailySnapshot to response model."""
     if snapshot is None:
         return None

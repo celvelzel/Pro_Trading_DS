@@ -7,7 +7,7 @@ from datetime import date, datetime, timezone
 from typing import Annotated, Literal, Protocol
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, ConfigDict, Field, AfterValidator, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from ..schemas import Citation
 from .registry import ToolRegistry, ToolSpec
@@ -147,7 +147,7 @@ def get_market_history(payload: MarketHistoryInput, dependencies: MarketDependen
     calendar = [d for d in series.expected_sessions if (not bars or bars[0].session_date <= d) and d <= cutoff_date]
     # A provider may forward-fill suspended sessions. Explicit suspension metadata
     # overrides bar presence and does not depend on an optional trading calendar.
-    suspensions = sorted(set(d for d in series.suspended_sessions if (not bars or bars[0].session_date <= d) and d <= cutoff_date))
+    suspensions = sorted({d for d in series.suspended_sessions if (not bars or bars[0].session_date <= d) and d <= cutoff_date})
     gaps = sorted((set(calendar) - {b.session_date for b in bars}) | set(suspensions))
     limitations = []
     if not series.expected_sessions:

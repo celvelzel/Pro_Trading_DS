@@ -3,22 +3,23 @@ Stocks API Router
 Endpoints for stock data, indicators, signals, options, and risk assessment.
 """
 
-from fastapi import APIRouter, HTTPException
-from api.models.stocks import (
-    Candle,
-    StockData,
-    Indicators,
-    MACDData,
-    Signal,
-    SignalType,
-    OptionsAnalysis,
-    RiskAssessment,
-)
+from datetime import datetime, timedelta
+
 from api.cache import cache_get, cache_set, make_cache_key
 from api.deps import get_data_engine_dep, get_indicator_engine_dep
 from api.error_handler import DataFetchError, handle_data_errors
+from api.models.stocks import (
+    Candle,
+    Indicators,
+    MACDData,
+    OptionsAnalysis,
+    RiskAssessment,
+    Signal,
+    SignalType,
+    StockData,
+)
 from api.stock_name_map import lookup_name
-
+from fastapi import APIRouter, HTTPException
 
 # ---------------------------------------------------------------------------
 # Cache TTLs (seconds) — tuned for data freshness vs. response speed
@@ -51,17 +52,15 @@ def _map_signal_type(lobster_type: str) -> SignalType:
 router = APIRouter()
 
 
-from datetime import datetime, timedelta
-
 @router.get("/{symbol}", response_model=StockData)
 async def get_stock_data(symbol: str, period: str = "ytd"):
     """
     Get stock OHLCV data.
-    
+
     Args:
         symbol: Stock symbol (e.g., AAPL, MSFT)
         period: Time period (1d, 1w, 1m, 3m, 6m, ytd, 1y, 5y)
-    
+
     Returns:
         Stock data with OHLCV candles
     """
@@ -74,14 +73,14 @@ async def get_stock_data(symbol: str, period: str = "ytd"):
         # Import existing data engine
         engine = get_data_engine_dep()
         stock_data = engine.fetch_stock(symbol)
-        
+
         if stock_data is None:
             raise HTTPException(status_code=404, detail=f"Stock {symbol} not found")
-        
+
         # Filter data by period
         df = stock_data.daily.copy()
         now = datetime.now()
-        
+
         if period == "1d":
             cutoff = now - timedelta(days=1)
         elif period == "1w":
@@ -100,10 +99,10 @@ async def get_stock_data(symbol: str, period: str = "ytd"):
             cutoff = now - timedelta(days=365 * 5)
         else:
             cutoff = datetime(now.year, 1, 1)  # Default to YTD
-        
+
         # Filter DataFrame by cutoff date
         df = df[df.index >= cutoff]
-        
+
         # Convert to response format
         candles = []
         for idx, row in df.iterrows():
@@ -115,10 +114,10 @@ async def get_stock_data(symbol: str, period: str = "ytd"):
                 close=float(row['close']),
                 volume=float(row['volume']),
             ))
-        
+
         latest = df.iloc[-1]
         prev = df.iloc[-2] if len(df) > 1 else latest
-        
+
         result = StockData(
             symbol=symbol,
             name=lookup_name(symbol) or symbol,
@@ -133,17 +132,17 @@ async def get_stock_data(symbol: str, period: str = "ytd"):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.get("/{symbol}/indicators", response_model=Indicators)
 async def get_indicators(symbol: str):
     """
     Get technical indicators for a stock.
-    
+
     Args:
         symbol: Stock symbol
-    
+
     Returns:
         Technical indicators (RSI, MACD, MA20, MA200, ATR)
     """
@@ -155,14 +154,14 @@ async def get_indicators(symbol: str):
     try:
         data_engine = get_data_engine_dep()
         indicator_engine = get_indicator_engine_dep()
-        
+
         stock_data = data_engine.fetch_stock(symbol)
         if stock_data is None:
             raise HTTPException(status_code=404, detail=f"Stock {symbol} not found")
-        
+
         df = indicator_engine.compute_all(stock_data.daily)
         latest = df.iloc[-1]
-        
+
         result = Indicators(
             rsi=float(latest.get('rsi', 0)),
             macd=MACDData(
@@ -180,17 +179,17 @@ async def get_indicators(symbol: str):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.get("/{symbol}/signals", response_model=Signal)
 async def get_signals(symbol: str):
     """
     Get trading signals for a stock.
-    
+
     Args:
         symbol: Stock symbol
-    
+
     Returns:
         Trading signal with score, probability, and reasons
     """
@@ -201,19 +200,19 @@ async def get_signals(symbol: str):
 
     try:
         from lobster_quant.src.analysis.signals import SignalGenerator
-        
+
         data_engine = get_data_engine_dep()
         indicator_engine = get_indicator_engine_dep()
-        
+
         stock_data = data_engine.fetch_stock(symbol)
         if stock_data is None:
             raise HTTPException(status_code=404, detail=f"Stock {symbol} not found")
-        
+
         df = indicator_engine.compute_all(stock_data.daily)
-        
+
         signal_gen = SignalGenerator()
         signal = signal_gen.generate_signal(df)
-        
+
         result = Signal(
             type=_map_signal_type(signal.signal_type),
             score=int(signal.score),
@@ -225,7 +224,7 @@ async def get_signals(symbol: str):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.get("/{symbol}/options", response_model=OptionsAnalysis)
@@ -278,10 +277,10 @@ async def get_options_analysis(symbol: str):
 async def get_risk_assessment(symbol: str):
     """
     Get risk assessment for a stock.
-    
+
     Args:
         symbol: Stock symbol
-    
+
     Returns:
         Risk assessment including OFF filter status
     """
@@ -292,21 +291,21 @@ async def get_risk_assessment(symbol: str):
 
     try:
         from lobster_quant.src.core.risk_engine import RiskEngine
-        
+
         data_engine = get_data_engine_dep()
         indicator_engine = get_indicator_engine_dep()
-        
+
         stock_data = data_engine.fetch_stock(symbol)
         if stock_data is None:
             raise HTTPException(status_code=404, detail=f"Stock {symbol} not found")
-        
+
         df = indicator_engine.compute_all(stock_data.daily)
-        
+
         risk_engine = RiskEngine()
         latest_status = risk_engine.get_latest_status(df)
         off_results = risk_engine.assess(df)
         stats = risk_engine.get_stats(df, off_results)
-        
+
         result = RiskAssessment(
             status=latest_status.status_text.lower(),
             statusText=latest_status.status_text,
@@ -319,4 +318,4 @@ async def get_risk_assessment(symbol: str):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e

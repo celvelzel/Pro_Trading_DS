@@ -3,18 +3,16 @@ Backtest API Router - Enhanced with strategy support.
 Endpoints for strategy backtesting, portfolio backtesting, and result management.
 """
 
-from fastapi import APIRouter, HTTPException, Query
-from typing import List, Optional
 
-
+from api.deps import get_data_engine_dep, get_indicator_engine_dep
 from api.models.backtest import (
     BacktestRequest,
+    BacktestResponse,
     BacktestTrade,
     EquityPoint,
-    BacktestResponse,
     WalkForwardRequest,
 )
-from api.deps import get_data_engine_dep, get_indicator_engine_dep
+from fastapi import APIRouter, HTTPException, Query
 
 router = APIRouter()
 
@@ -31,9 +29,10 @@ async def run_backtest(request: BacktestRequest):
         Backtest results with trades and equity curve
     """
     try:
-        from lobster_quant.src.analysis.signals import SignalGenerator
-        from lobster_quant.src.analysis.backtest import BacktestEngine
         import pandas as pd
+
+        from lobster_quant.src.analysis.backtest import BacktestEngine
+        from lobster_quant.src.analysis.signals import SignalGenerator
 
         data_engine = get_data_engine_dep()
         indicator_engine = get_indicator_engine_dep()
@@ -109,15 +108,15 @@ async def run_backtest(request: BacktestRequest):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.post("/backtest/strategy", response_model=dict)
 async def run_strategy_backtest(
     symbol: str,
     strategy_id: str,
-    start_date: Optional[str] = None,
-    end_date: Optional[str] = None
+    start_date: str | None = None,
+    end_date: str | None = None
 ):
     """Run backtest with a specific strategy.
 
@@ -131,8 +130,8 @@ async def run_strategy_backtest(
         Backtest results with strategy info, metrics, trades, and equity curve
     """
     try:
-        from lobster_quant.src.core.strategy_manager import StrategyManager
         from lobster_quant.src.analysis.backtest.engine import BacktestEngine
+        from lobster_quant.src.core.strategy_manager import StrategyManager
 
         # Get strategy
         manager = StrategyManager()
@@ -181,15 +180,15 @@ async def run_strategy_backtest(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.post("/backtest/portfolio", response_model=dict)
 async def run_portfolio_backtest(
-    symbols: List[str] = Query(..., description="List of stock symbols"),
+    symbols: list[str] = Query(..., description="List of stock symbols"),  # noqa: B008 - fastapi reads the default
     strategy_id: str = Query(..., description="Strategy ID"),
-    start_date: Optional[str] = Query(None, description="Start date (YYYY-MM-DD)"),
-    end_date: Optional[str] = Query(None, description="End date (YYYY-MM-DD)")
+    start_date: str | None = Query(None, description="Start date (YYYY-MM-DD)"),
+    end_date: str | None = Query(None, description="End date (YYYY-MM-DD)"),
 ):
     """Run portfolio backtest on multiple stocks.
 
@@ -203,8 +202,8 @@ async def run_portfolio_backtest(
         Portfolio backtest results with aggregated metrics
     """
     try:
-        from lobster_quant.src.core.strategy_manager import StrategyManager
         from lobster_quant.src.analysis.backtest.portfolio import PortfolioBacktest
+        from lobster_quant.src.core.strategy_manager import StrategyManager
 
         # Get strategy
         manager = StrategyManager()
@@ -237,11 +236,11 @@ async def run_portfolio_backtest(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
-@router.get("/backtest/results", response_model=List[dict])
-async def list_backtest_results(strategy_id: Optional[str] = None):
+@router.get("/backtest/results", response_model=list[dict])
+async def list_backtest_results(strategy_id: str | None = None):
     """List backtest results.
 
     Args:
@@ -267,7 +266,7 @@ async def list_backtest_results(strategy_id: Optional[str] = None):
             for r in results
         ]
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.post("/backtest/walk-forward", response_model=dict)
@@ -284,9 +283,10 @@ async def run_walk_forward(request: WalkForwardRequest):
         Walk-forward results with per-window IS/OOS metrics and aggregates
     """
     try:
-        from lobster_quant.src.analysis.signals import SignalGenerator
-        from lobster_quant.src.analysis.backtest.walk_forward import WalkForwardEngine
         import pandas as pd
+
+        from lobster_quant.src.analysis.backtest.walk_forward import WalkForwardEngine
+        from lobster_quant.src.analysis.signals import SignalGenerator
 
         data_engine = get_data_engine_dep()
         indicator_engine = get_indicator_engine_dep()
@@ -377,4 +377,4 @@ async def run_walk_forward(request: WalkForwardRequest):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e

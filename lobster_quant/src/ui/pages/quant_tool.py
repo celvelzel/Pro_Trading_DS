@@ -3,21 +3,22 @@ Lobster Quant - Quant Tool Page
 Options analysis: OFF assessment, Max Pain, support/resistance, option chain charts.
 """
 
-import streamlit as st
-import plotly.graph_objects as go
 import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+from lobster_quant.src.utils.i18n import t
 
+from lobster_quant.src.utils.logging import get_logger
+
+from ..theme import theme_manager
 from .quant_tool_indicators import (
     calc_atr_percent,
-    calc_ma200_dist,
     calc_gap_percent,
+    calc_ma200_dist,
     calc_max_pain,
-    find_support_resistance,
     calc_put_call_ratio,
+    find_support_resistance,
 )
-from ..theme import theme_manager
-from lobster_quant.src.utils.logging import get_logger
-from lobster_quant.src.utils.i18n import t
 
 logger = get_logger()
 
@@ -36,6 +37,7 @@ def _fetch_daily_data(symbol: str, period: str = "1y") -> dict:
         or {"error": message} on failure.
     """
     import warnings
+
     import yfinance as yf
 
     if not symbol or not symbol.strip():
@@ -81,6 +83,7 @@ def _fetch_option_chain(symbol: str) -> dict | None:
         or {"error": message} on failure.
     """
     import warnings
+
     import yfinance as yf
 
     if not symbol or not symbol.strip():
@@ -427,17 +430,17 @@ def render_quant_tool() -> None:
                                 template=plotly_template,
                                 paper_bgcolor="rgba(0,0,0,0)",
                                 plot_bgcolor="rgba(0,0,0,0)",
-                                font=dict(color=font_color),
+                                font={"color": font_color},
                                 height=400,
-                                xaxis=dict(
-                                    tickmode="linear",
-                                    tick0=(
+                                xaxis={
+                                    "tickmode": "linear",
+                                    "tick0": (
                                         strikes_filtered[0]
                                         if strikes_filtered
                                         else 0
                                     ),
-                                    dtick=5,
-                                ),
+                                    "dtick": 5,
+                                },
                             )
 
                             st.plotly_chart(fig_volume, use_container_width=True)
@@ -469,17 +472,17 @@ def render_quant_tool() -> None:
                                 template=plotly_template,
                                 paper_bgcolor="rgba(0,0,0,0)",
                                 plot_bgcolor="rgba(0,0,0,0)",
-                                font=dict(color=font_color),
+                                font={"color": font_color},
                                 height=400,
-                                xaxis=dict(
-                                    tickmode="linear",
-                                    tick0=(
+                                xaxis={
+                                    "tickmode": "linear",
+                                    "tick0": (
                                         strikes_filtered[0]
                                         if strikes_filtered
                                         else 0
                                     ),
-                                    dtick=5,
-                                ),
+                                    "dtick": 5,
+                                },
                             )
 
                             st.plotly_chart(fig_oi, use_container_width=True)

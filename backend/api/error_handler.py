@@ -9,12 +9,12 @@ values, which would show misleading numbers such as a $0.00 price.
 
 import functools
 import logging
-from typing import Any, Callable, TypeVar
+from collections.abc import Callable
+from typing import Any, TypeVar
 
 from fastapi.responses import JSONResponse
-from starlette.exceptions import HTTPException
-
 from observability.logging import request_context
+from starlette.exceptions import HTTPException
 
 logger = logging.getLogger(__name__)
 

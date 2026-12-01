@@ -1,7 +1,6 @@
 """The typed financial API is additive to the existing General agent router."""
 
 from fastapi.routing import APIRoute
-
 from main import app
 
 

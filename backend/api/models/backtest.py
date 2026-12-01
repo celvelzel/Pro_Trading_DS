@@ -8,7 +8,7 @@ Aligned with:
   - frontend src/lib/types.ts (BacktestParams, BacktestResult, Trade, EquityPoint)
 """
 
-from typing import List, Optional
+
 from pydantic import BaseModel, Field
 
 
@@ -31,27 +31,27 @@ class BacktestRequest(BaseModel):
         le=100,
         description="Minimum signal score to enter a trade",
     )
-    startDate: Optional[str] = Field(
+    startDate: str | None = Field(
         default=None,
         description="Backtest start date (YYYY-MM-DD). Defaults to lookback window.",
     )
-    endDate: Optional[str] = Field(
+    endDate: str | None = Field(
         default=None,
         description="Backtest end date (YYYY-MM-DD). Defaults to latest data.",
     )
-    lookbackDays: Optional[int] = Field(
+    lookbackDays: int | None = Field(
         default=None,
         ge=100,
         le=2000,
         description="Historical lookback window in days. Overrides startDate/endDate.",
     )
-    slippagePct: Optional[float] = Field(
+    slippagePct: float | None = Field(
         default=None,
         ge=0.0,
         le=0.01,
         description="Slippage percentage per trade (e.g. 0.001 = 0.1%)",
     )
-    commissionPct: Optional[float] = Field(
+    commissionPct: float | None = Field(
         default=None,
         ge=0.0,
         le=0.01,
@@ -100,10 +100,10 @@ class BacktestResponse(BaseModel):
         ..., ge=0, le=100, description="Maximum drawdown as percentage"
     )
     sharpeRatio: float = Field(..., description="Annualized Sharpe ratio")
-    trades: List[BacktestTrade] = Field(
+    trades: list[BacktestTrade] = Field(
         default_factory=list, description="Individual trade records"
     )
-    equityCurve: List[EquityPoint] = Field(
+    equityCurve: list[EquityPoint] = Field(
         default_factory=list, description="Equity curve data points"
     )
 
@@ -175,7 +175,7 @@ class WalkForwardResponse(BaseModel):
     testMonths: int
     stepMonths: int
     totalWindows: int = Field(..., ge=0)
-    windows: List[WalkForwardWindowResponse] = Field(default_factory=list)
+    windows: list[WalkForwardWindowResponse] = Field(default_factory=list)
     avgIsSharpe: float = Field(..., description="Average in-sample Sharpe ratio")
     avgOosSharpe: float = Field(..., description="Average out-of-sample Sharpe ratio")
     avgDegradation: float = Field(..., description="Average degradation ratio")

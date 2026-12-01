@@ -1,13 +1,27 @@
 """Deterministic allocation constraints, bounded candidates and simulation tools."""
 from __future__ import annotations
-from datetime import date
+
 from collections.abc import Mapping
+from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
+
 from pydantic import AfterValidator, BeforeValidator, Field, field_validator
+
 from lobster_quant.src.core.allocation_simulator import AllocationSimulator
-from .portfolio_snapshot import StrictModel, Symbol, Amount, PositiveAmount, UTCDateTime, Currency, NonBlank, SymbolMap, nonblank
+
 from .portfolio_risk import AssetHistory, checked_histories
+from .portfolio_snapshot import (
+    Amount,
+    Currency,
+    NonBlank,
+    PositiveAmount,
+    StrictModel,
+    Symbol,
+    SymbolMap,
+    UTCDateTime,
+    nonblank,
+)
 from .registry import ToolSpec
 
 Weight = Amount

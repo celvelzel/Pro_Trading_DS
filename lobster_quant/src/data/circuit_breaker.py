@@ -3,11 +3,10 @@ Lobster Quant - Circuit Breaker
 Prevents cascading failures by tracking data source health.
 """
 
-from enum import Enum
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta
-from typing import Optional
 import threading
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from enum import Enum
 
 from ..utils.logging import get_logger
 
@@ -47,7 +46,7 @@ class CircuitBreaker:
         HALF_OPEN -> OPEN: On failure
     """
 
-    def __init__(self, name: str, config: Optional[CircuitBreakerConfig] = None):
+    def __init__(self, name: str, config: CircuitBreakerConfig | None = None):
         """
         Initialize circuit breaker.
 
@@ -61,7 +60,7 @@ class CircuitBreaker:
         self._failure_count = 0
         self._success_count = 0
         self._half_open_calls = 0
-        self._last_failure_time: Optional[datetime] = None
+        self._last_failure_time: datetime | None = None
         self._last_state_change: datetime = datetime.now()
         self._lock = threading.RLock()  # Reentrant lock to avoid deadlock
 
@@ -82,9 +81,8 @@ class CircuitBreaker:
         """
         with self._lock:
             # Check if OPEN should transition to HALF_OPEN
-            if self._state == CircuitState.OPEN:
-                if self._should_attempt_reset():
-                    self._transition_to(CircuitState.HALF_OPEN)
+            if self._state == CircuitState.OPEN and self._should_attempt_reset():
+                self._transition_to(CircuitState.HALF_OPEN)
             return self._state
 
     @property
@@ -115,7 +113,7 @@ class CircuitBreaker:
         return self._success_count
 
     @property
-    def last_failure_time(self) -> Optional[datetime]:
+    def last_failure_time(self) -> datetime | None:
         """Get last failure timestamp."""
         return self._last_failure_time
 
@@ -230,9 +228,7 @@ class CircuitBreaker:
         self._state = new_state
         self._last_state_change = datetime.now()
 
-        if new_state == CircuitState.HALF_OPEN:
-            self._half_open_calls = 0
-        elif new_state == CircuitState.CLOSED:
+        if new_state == CircuitState.HALF_OPEN or new_state == CircuitState.CLOSED:
             self._half_open_calls = 0
 
         if old_state != new_state:

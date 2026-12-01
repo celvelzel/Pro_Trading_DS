@@ -10,7 +10,13 @@ import pandas as pd
 import pytest
 
 from lobster_quant.src.analysis.backtest import BacktestEngine
-from lobster_quant.src.data.models import BacktestMetrics, BacktestResult, Strategy, StrategyParams, Trade
+from lobster_quant.src.data.models import (
+    BacktestMetrics,
+    BacktestResult,
+    Strategy,
+    StrategyParams,
+    Trade,
+)
 
 
 @pytest.fixture

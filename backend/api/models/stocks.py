@@ -3,9 +3,9 @@ Lobster Quant - Stock API Models
 Pydantic schemas for stock data, indicators, signals, options, and risk endpoints.
 """
 
-from typing import List, Literal
-from pydantic import BaseModel, Field
+from typing import Literal
 
+from pydantic import BaseModel, Field
 
 # ============================================================================
 # OHLCV / Price Data
@@ -32,7 +32,7 @@ class StockData(BaseModel):
     change: float
     changePercent: float
     volume: int = Field(..., ge=0)
-    candles: List[Candle]
+    candles: list[Candle]
 
 
 # ============================================================================
@@ -72,7 +72,7 @@ class Signal(BaseModel):
     type: SignalType
     score: int = Field(..., ge=0, le=100)
     probability: int = Field(..., ge=0, le=100)
-    reasons: List[str]
+    reasons: list[str]
 
 
 # ============================================================================
@@ -90,8 +90,8 @@ class OptionsAnalysis(BaseModel):
 
     maxPain: float
     putCallRatio: float
-    support: List[float]
-    resistance: List[float]
+    support: list[float]
+    resistance: list[float]
     estimated: bool = Field(default=False, description="Whether this data is estimated from price, not real options chain")
     estimationMethod: str = Field(default="yfinance-option-chain", description="Method used to derive the values")
     disclaimer: str = Field(default="基于真实期权链数据", description="Disclaimer about data source")
@@ -109,6 +109,6 @@ class RiskAssessment(BaseModel):
 
     status: RiskStatus
     statusText: str
-    reasons: List[str]
+    reasons: list[str]
     onPercent: float = Field(..., ge=0, le=100)
     offPercent: float = Field(..., ge=0, le=100)

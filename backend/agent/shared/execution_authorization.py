@@ -1,8 +1,9 @@
 """Read-only durable origin and admitted REQUEST authority checks (ADR-0005)."""
-from sqlalchemy import select
-from pydantic import ValidationError
 from db.models.financial_mas import FinancialRelation
-from .contracts import FinancialExecutionAuthorization, CrossMASEnvelope
+from pydantic import ValidationError
+from sqlalchemy import select
+
+from .contracts import CrossMASEnvelope, FinancialExecutionAuthorization
 
 
 class FinancialExecutionAuthorizationError(ValueError):
@@ -10,7 +11,7 @@ class FinancialExecutionAuthorizationError(ValueError):
     status_code = 409
 
 
-class FinancialExecutionExpired(RuntimeError):
+class FinancialExecutionExpired(RuntimeError):  # noqa: N818 - the shared package publishes this name
     code = 'cross_execution_expired'
 
 

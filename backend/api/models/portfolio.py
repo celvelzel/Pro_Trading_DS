@@ -1,5 +1,5 @@
 """Portfolio API Models."""
-from typing import List, Optional
+
 from pydantic import BaseModel, Field
 
 
@@ -11,12 +11,12 @@ class PositionResponse(BaseModel):
     cost_basis: float
     opened_at: str
     updated_at: str
-    strategy_id: Optional[str] = None
+    strategy_id: str | None = None
     # Computed fields (populated when prices available)
-    current_price: Optional[float] = None
-    market_value: Optional[float] = None
-    pnl: Optional[float] = None
-    pnl_percent: Optional[float] = None
+    current_price: float | None = None
+    market_value: float | None = None
+    pnl: float | None = None
+    pnl_percent: float | None = None
 
 
 class AddPositionRequest(BaseModel):
@@ -24,14 +24,14 @@ class AddPositionRequest(BaseModel):
     symbol: str = Field(..., min_length=1, max_length=20)
     shares: int = Field(..., gt=0)
     cost_basis: float = Field(..., gt=0)
-    strategy_id: Optional[str] = None
+    strategy_id: str | None = None
 
 
 class UpdatePositionRequest(BaseModel):
     """Update an existing position."""
-    shares: Optional[int] = Field(None, gt=0)
-    cost_basis: Optional[float] = Field(None, gt=0)
-    strategy_id: Optional[str] = None
+    shares: int | None = Field(None, gt=0)
+    cost_basis: float | None = Field(None, gt=0)
+    strategy_id: str | None = None
 
 
 class CashBalanceResponse(BaseModel):
@@ -58,7 +58,7 @@ class PositionDetailResponse(BaseModel):
     cost_basis: float
     opened_at: str
     updated_at: str
-    strategy_id: Optional[str] = None
+    strategy_id: str | None = None
     current_price: float
     market_value: float
     cost_total: float
@@ -68,7 +68,7 @@ class PositionDetailResponse(BaseModel):
 
 class PortfolioSummaryResponse(BaseModel):
     """Portfolio summary response."""
-    positions: List[PositionDetailResponse]
+    positions: list[PositionDetailResponse]
     cash: float
     total_cost: float
     total_market_value: float
@@ -90,6 +90,6 @@ class PnlByStrategyResponse(BaseModel):
 
 class PortfolioPnlResponse(BaseModel):
     """Full P&L response."""
-    strategies: List[PnlByStrategyResponse]
+    strategies: list[PnlByStrategyResponse]
     total_pnl: float
     total_pnl_percent: float

@@ -3,18 +3,18 @@ Settings API Router
 Endpoints for reading and updating application settings.
 """
 
-from fastapi import APIRouter, HTTPException
 from api.models.settings import (
     AppSettings,
-    SettingsUpdateRequest,
-    SettingsResponse,
-    MarketSettings,
-    DataSettings,
-    ScoringWeights,
     BacktestSettings,
-    OFFFilterSettings,
+    DataSettings,
     IndicatorSettings,
+    MarketSettings,
+    OFFFilterSettings,
+    ScoringWeights,
+    SettingsResponse,
+    SettingsUpdateRequest,
 )
+from fastapi import APIRouter, HTTPException
 
 router = APIRouter()
 
@@ -81,7 +81,7 @@ async def get_settings():
         settings = _build_settings_from_lobster()
         return SettingsResponse(settings=settings)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.put("/", response_model=SettingsResponse)
@@ -158,7 +158,7 @@ async def update_settings(request: SettingsUpdateRequest):
             message="Settings updated successfully",
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.post("/reset", response_model=SettingsResponse)
@@ -179,4 +179,4 @@ async def reset_settings():
             message="Settings reset to defaults",
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e

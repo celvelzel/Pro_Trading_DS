@@ -3,8 +3,9 @@ Cache API Router
 Endpoints for in-memory response cache management and stats.
 """
 
+from api.cache import cache_clear, get_hit_rate, get_stats
 from fastapi import APIRouter
-from api.cache import cache_clear, get_stats, get_hit_rate
+
 from lobster_quant.src.utils.logging import get_logger
 
 logger = get_logger()

@@ -6,7 +6,6 @@ Combines signal generation, scoring, indicators, and risk assessment.
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field
 
-from .lobster_signal import SignalGenerator
 from ...core.indicator_engine import get_indicator_engine
 from ...core.risk_engine import RiskEngine
 from ...core.scoring_engine import (
@@ -17,6 +16,7 @@ from ...data.models import (
     StockData,
 )
 from ...utils.logging import get_logger
+from .lobster_signal import SignalGenerator
 
 logger = get_logger()
 

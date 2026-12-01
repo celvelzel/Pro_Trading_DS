@@ -1,12 +1,22 @@
 """Domain-neutral specialist and workflow extension seam."""
 from __future__ import annotations
-import json
+
 import hashlib
+import json
 from dataclasses import dataclass
-from typing import Protocol, TYPE_CHECKING
-from pydantic import BaseModel
+from typing import TYPE_CHECKING, Protocol
+
 from agent.llm import ModelProvider
-from .contracts import MASKind, MarketState, PortfolioState, SpecialistResult, MarketInvestigationArtifact, PortfolioProposalArtifact
+from pydantic import BaseModel
+
+from .contracts import (
+    MarketInvestigationArtifact,
+    MarketState,
+    MASKind,
+    PortfolioProposalArtifact,
+    PortfolioState,
+    SpecialistResult,
+)
 
 if TYPE_CHECKING:
     from .dispatch import RuntimeContext
@@ -93,5 +103,6 @@ class WorkflowRegistry:
 # Explicit application assembly; no imports of future domain drivers or default tools.
 workflow_registry = WorkflowRegistry()
 
-from agent.tools.registry import ToolRegistry
+from agent.tools.registry import ToolRegistry  # noqa: E402 - the assembly names its own tools
+
 financial_tool_registry = ToolRegistry()

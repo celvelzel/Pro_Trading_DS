@@ -7,15 +7,17 @@ from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 
 import pytest
-from sqlalchemy import create_engine, select
-from sqlalchemy.orm import sessionmaker
-from agent.llm import ScriptedFakeModel, ModelResponse
-from agent.portfolio_mas import PortfolioDriver, PortfolioDependencies, SyntheticPortfolioModel
-from agent.shared import FinancialMASDispatcher, WorkflowRegistry, PortfolioReviewRequest, RunBudget
-from agent.tools import portfolio_snapshot as s, portfolio_risk as r, allocation as a
+from agent.llm import ModelResponse, ScriptedFakeModel
+from agent.portfolio_mas import PortfolioDependencies, PortfolioDriver, SyntheticPortfolioModel
+from agent.shared import FinancialMASDispatcher, PortfolioReviewRequest, RunBudget, WorkflowRegistry
+from agent.tools import allocation as a
+from agent.tools import portfolio_risk as r
+from agent.tools import portfolio_snapshot as s
 from agent.tools.registry import ToolRegistry
 from db.base import Base
-from db.models import Conversation, FinancialInvocation, FinancialArtifact, ToolResult, ToolCall
+from db.models import Conversation, FinancialArtifact, FinancialInvocation, ToolCall, ToolResult
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import sessionmaker
 
 NOW = datetime(2026, 1, 8, tzinfo=timezone.utc)
 ROLES = ('coordinator', 'opportunity', 'risk', 'constraint', 'verifier')

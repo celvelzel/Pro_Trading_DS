@@ -3,20 +3,19 @@ Portfolio API Router
 Endpoints for managing real portfolio positions and P&L tracking.
 """
 
-from fastapi import APIRouter, HTTPException
-from typing import List
 
 from api.models.portfolio import (
-    PositionResponse,
     AddPositionRequest,
-    UpdatePositionRequest,
-    CashBalanceResponse,
-    SetCashRequest,
     AdjustCashRequest,
-    PortfolioSummaryResponse,
-    PortfolioPnlResponse,
+    CashBalanceResponse,
     PnlByStrategyResponse,
+    PortfolioPnlResponse,
+    PortfolioSummaryResponse,
+    PositionResponse,
+    SetCashRequest,
+    UpdatePositionRequest,
 )
+from fastapi import APIRouter, HTTPException
 
 router = APIRouter()
 
@@ -58,7 +57,7 @@ async def get_portfolio():
         summary = store.get_portfolio_summary(prices)
         return PortfolioSummaryResponse(**summary)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.post("/", response_model=PositionResponse)
@@ -74,7 +73,7 @@ async def add_position(request: AddPositionRequest):
         )
         return PositionResponse(**position)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.put("/{position_id}", response_model=PositionResponse)
@@ -94,7 +93,7 @@ async def update_position(position_id: str, request: UpdatePositionRequest):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.delete("/{position_id}")
@@ -109,7 +108,7 @@ async def delete_position(position_id: str):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.get("/summary", response_model=PortfolioSummaryResponse)
@@ -123,7 +122,7 @@ async def get_summary():
         summary = store.get_portfolio_summary(prices)
         return PortfolioSummaryResponse(**summary)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.get("/pnl", response_model=PortfolioPnlResponse)
@@ -146,7 +145,7 @@ async def get_pnl():
             total_pnl_percent=round(total_pnl_pct, 2),
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.get("/cash", response_model=CashBalanceResponse)
@@ -157,7 +156,7 @@ async def get_cash():
         cash_data = store._load_cash()
         return CashBalanceResponse(**cash_data)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.put("/cash", response_model=CashBalanceResponse)
@@ -168,7 +167,7 @@ async def set_cash(request: SetCashRequest):
         cash_data = store.set_cash_balance(request.balance)
         return CashBalanceResponse(**cash_data)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.post("/cash/adjust", response_model=CashBalanceResponse)
@@ -176,8 +175,8 @@ async def adjust_cash(request: AdjustCashRequest):
     """Adjust cash balance (positive = deposit, negative = withdrawal)."""
     try:
         store = _get_store()
-        new_balance = store.adjust_cash(request.amount)
+        store.adjust_cash(request.amount)
         cash_data = store._load_cash()
         return CashBalanceResponse(**cash_data)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e

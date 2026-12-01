@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Callable
-
-from sqlalchemy import select
+from collections.abc import Callable
 
 from db.models.agent import MemoryItem
+from sqlalchemy import select
 
 ALLOWED_MEMORY_KINDS = {"user_preference", "research_constraint", "confirmed_fact"}
 

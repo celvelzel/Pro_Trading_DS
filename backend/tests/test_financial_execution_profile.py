@@ -2,15 +2,13 @@
 import asyncio
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
 import threading
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
 import pytest
-from sqlalchemy import select, event
-from db.base import Base
-from db.models import FinancialRun, AgentRun
 from agent.shared import (
     FinancialConflict,
     FinancialExecutionProfileError,
@@ -18,7 +16,10 @@ from agent.shared import (
     MarketInvestigationRequest,
     RunBudget,
 )
-from tests.test_financial_runtime import setup, NOW
+from db.base import Base
+from db.models import FinancialRun
+from sqlalchemy import event, select
+from tests.test_financial_runtime import NOW
 
 
 def assembly(d, profile):
@@ -27,7 +28,7 @@ def assembly(d, profile):
 
 
 def create(d, key='market', **changes):
-    options = dict(idempotency_key=key, mode='auto', correlation_id='corr')
+    options = {'idempotency_key': key, 'mode': 'auto', 'correlation_id': 'corr'}
     options.update(changes)
     return d.create('c1', MarketInvestigationRequest(symbol='MU', as_of=NOW), **options)
 
@@ -230,7 +231,7 @@ from agent.shared import (
     FinancialMASDispatcher,
     WorkflowRegistry,
 )
-from tests.test_financial_runtime import FakeDriver
+from tests.fakes import FakeDriver
 registry = WorkflowRegistry()
 market = FakeDriver('market_investigation')
 registry.register(market)

@@ -1,14 +1,11 @@
 """ADR-0003 local transaction, membership and concurrent admission evidence."""
 import asyncio
 import threading
-from types import SimpleNamespace
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from types import SimpleNamespace
+
 import pytest
-from sqlalchemy import select
-from sqlalchemy.dialects import postgresql
-from db.models import AgentRun, AgentEvent, FinancialRun, FinancialArtifact, Conversation
-from db.models.financial_mas import FinancialRelation
 from agent.shared import (
     ArtifactRef,
     ArtifactStore,
@@ -23,7 +20,11 @@ from agent.shared import (
     RunBudget,
     RuntimeContext,
 )
-from tests.test_financial_runtime import setup, NOW
+from db.models import AgentEvent, AgentRun, Conversation, FinancialArtifact, FinancialRun
+from db.models.financial_mas import FinancialRelation
+from sqlalchemy import select
+from sqlalchemy.dialects import postgresql
+from tests.test_financial_runtime import NOW
 
 
 def pair(d, *, budget=None):
@@ -37,12 +38,12 @@ def pair(d, *, budget=None):
 
 def message(d, source, target, key='msg', kind='MARKET_EVIDENCE_REQUEST', **changes):
     source_meta, target_meta = d.snapshot(source.id), d.snapshot(target.id)
-    values = dict(message_id=key, origin_mas=source_meta['mas_kind'],
-        target_mas=target_meta['mas_kind'], run_id=source.id, correlation_id='corr',
-        message_type=kind, as_of=NOW, created_at=NOW,
-        deadline_at=NOW + timedelta(seconds=30), idempotency_key=key,
-        budget=RunBudget(max_hops=min(source_meta['budget']['max_hops'], target_meta['budget']['max_hops']),
-                         max_followups=min(source_meta['budget']['max_followups'], target_meta['budget']['max_followups'])))
+    values = {'message_id': key, 'origin_mas': source_meta['mas_kind'],
+        'target_mas': target_meta['mas_kind'], 'run_id': source.id, 'correlation_id': 'corr',
+        'message_type': kind, 'as_of': NOW, 'created_at': NOW,
+        'deadline_at': NOW + timedelta(seconds=30), 'idempotency_key': key,
+        'budget': RunBudget(max_hops=min(source_meta['budget']['max_hops'], target_meta['budget']['max_hops']),
+                         max_followups=min(source_meta['budget']['max_followups'], target_meta['budget']['max_followups']))}
     values.update(changes)
     return CrossMASEnvelope(**values)
 
@@ -212,13 +213,13 @@ def race(functions):
 def test_competing_admissions_and_ready_unavailable_resolution_race(setup):
     d, sessions, _, _ = setup
     m, p = pair(d)
-    versions = dict(source_version=p.version, target_version=m.version)
+    versions = {'source_version': p.version, 'target_version': m.version}
     results = race([lambda: admit(d, p, m, message(d, p, m, 'a'), **versions),
                     lambda: admit(d, p, m, message(d, p, m, 'b'), **versions)])
     assert sum(isinstance(r, dict) for r in results) == 1
     request_id = next(r['envelope']['message_id'] for r in results if isinstance(r, dict))
     ref = artifact(d, m)
-    versions = dict(source_version=d.get_run(m.id).version, target_version=d.get_run(p.id).version)
+    versions = {'source_version': d.get_run(m.id).version, 'target_version': d.get_run(p.id).version}
     ready = message(d, m, p, 'ready', 'MARKET_EVIDENCE_READY', payload_ref=ref, causation_id=request_id)
     unavailable = message(d, m, p, 'unavailable', 'SYSTEM_UNAVAILABLE', causation_id=request_id)
     results = race([lambda: admit(d, m, p, ready, **versions), lambda: admit(d, m, p, unavailable, **versions)])
@@ -508,7 +509,7 @@ def test_second_sorted_cas_failure_rolls_back_first_cas(setup):
     d, sessions, _, _ = setup
     m, p = pair(d)
     before = state(d, sessions)
-    versions = dict(source_version=p.version, target_version=m.version)
+    versions = {'source_version': p.version, 'target_version': m.version}
     versions['source_version' if p.id > m.id else 'target_version'] = 0
     with pytest.raises(FinancialConflict):
         admit(d, p, m, message(d, p, m), **versions)

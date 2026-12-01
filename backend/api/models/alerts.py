@@ -1,7 +1,7 @@
 """Alert API Models."""
-from typing import List, Optional, Literal
-from pydantic import BaseModel, Field
+from typing import Literal
 
+from pydantic import BaseModel, Field
 
 AlertCondition = Literal[
     "score_above",
@@ -22,10 +22,10 @@ class CreateAlertRuleRequest(BaseModel):
 
 class UpdateAlertRuleRequest(BaseModel):
     """Update alert rule request."""
-    symbol: Optional[str] = Field(None, min_length=1, max_length=20)
-    condition: Optional[AlertCondition] = None
-    threshold: Optional[float] = Field(None, ge=0)
-    enabled: Optional[bool] = None
+    symbol: str | None = Field(None, min_length=1, max_length=20)
+    condition: AlertCondition | None = None
+    threshold: float | None = Field(None, ge=0)
+    enabled: bool | None = None
 
 
 class AlertRuleResponse(BaseModel):
@@ -36,7 +36,7 @@ class AlertRuleResponse(BaseModel):
     threshold: float
     enabled: bool
     createdAt: str
-    triggeredAt: Optional[str] = None
+    triggeredAt: str | None = None
 
 
 class TriggeredAlertResponse(BaseModel):
@@ -54,12 +54,12 @@ class TriggeredAlertResponse(BaseModel):
 
 class AlertRulesListResponse(BaseModel):
     """List of alert rules."""
-    rules: List[AlertRuleResponse]
+    rules: list[AlertRuleResponse]
 
 
 class TriggeredAlertsResponse(BaseModel):
     """Triggered alerts response."""
-    alerts: List[TriggeredAlertResponse]
+    alerts: list[TriggeredAlertResponse]
     unreadCount: int
 
 

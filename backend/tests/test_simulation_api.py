@@ -1,30 +1,20 @@
 """
 Tests for Simulation API endpoints.
 """
+from unittest.mock import MagicMock, patch
+
 import pytest
-from fastapi.testclient import TestClient
-from unittest.mock import patch, MagicMock
-
-import sys
-import os
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-# Ensure lobster_quant is importable
-lobster_quant_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lobster_quant")
-if os.path.exists(lobster_quant_path):
-    sys.path.insert(0, lobster_quant_path)
-
-from main import app
 from api.models.simulation import (
-    SimulationRequest,
+    DailySnapshotResponse,
+    PerformanceResponse,
     RunAllSimulationRequest,
     SimulatedTradeResponse,
-    DailySnapshotResponse,
+    SimulationRequest,
     SimulationResultResponse,
-    PerformanceResponse,
 )
-
+from fastapi.testclient import TestClient
+from main import app
+from pydantic import ValidationError
 
 client = TestClient(app)
 
@@ -139,7 +129,7 @@ class TestSimulationModels:
 
     def test_simulation_request_invalid_market(self):
         """Test SimulationRequest rejects invalid market."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             SimulationRequest(strategyId="strat_1", market="INVALID")
 
     def test_run_all_simulation_request(self):
@@ -529,7 +519,7 @@ class TestGetPerformance:
 
         # Create mock trades with pnlPercent
         trades = []
-        for i, pnl in enumerate([10.0, -5.0, 8.0, -2.0, 15.0]):
+        for _i, pnl in enumerate([10.0, -5.0, 8.0, -2.0, 15.0]):
             t = MagicMock()
             t.pnlPercent = pnl
             trades.append(t)

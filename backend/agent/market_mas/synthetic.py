@@ -1,6 +1,8 @@
 """Stateless synthetic demo policy, never a real research/model-quality claim."""
 import json
+
 from agent.llm import ModelResponse
+
 from .driver import ROLES
 
 

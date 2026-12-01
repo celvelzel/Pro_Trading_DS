@@ -1,15 +1,26 @@
 """Bounded coordinator; runtime owns persistence and all external operations."""
 from __future__ import annotations
 
-from typing import Literal, Callable
+from collections.abc import Callable
 from datetime import datetime
-from pydantic import Field
-from agent.shared import (MarketState, MarketInvestigationArtifact, EvidenceRef,
-    NumericFact, Hypothesis, SpecialistResult, SpecialistRegistry, SpecialistSpec, BudgetExhausted, RunBudget)
+from typing import Literal
+
+from agent.shared import (
+    BudgetExhausted,
+    EvidenceRef,
+    Hypothesis,
+    MarketInvestigationArtifact,
+    MarketState,
+    NumericFact,
+    RunBudget,
+    SpecialistRegistry,
+    SpecialistSpec,
+)
 from agent.shared.contracts import FinancialModel
 from agent.tools.anomaly import MarketAnomalyInput, MarketAnomalyOutput
-from agent.tools.market_history import MarketHistoryInput, MarketHistoryOutput
 from agent.tools.market_events import EventEvidenceInput, EventEvidenceOutput
+from agent.tools.market_history import MarketHistoryInput, MarketHistoryOutput
+from pydantic import Field
 
 ROLES = ('coordinator', 'price_volume', 'macro_sector', 'event', 'critic')
 ALLOWLISTS = {

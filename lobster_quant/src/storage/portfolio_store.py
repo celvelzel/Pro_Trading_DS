@@ -6,7 +6,7 @@ Separate from simulation — this tracks actual holdings.
 import uuid
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from .json_io import read_json, write_json
 
@@ -63,7 +63,7 @@ class PortfolioStore:
         symbol: str,
         shares: int,
         cost_basis: float,
-        strategy_id: Optional[str] = None,
+        strategy_id: str | None = None,
     ) -> dict[str, Any]:
         """Add a new position to the portfolio."""
         positions = self._load_positions()
@@ -96,10 +96,10 @@ class PortfolioStore:
     def update_position(
         self,
         position_id: str,
-        shares: Optional[int] = None,
-        cost_basis: Optional[float] = None,
-        strategy_id: Optional[str] = None,
-    ) -> Optional[dict[str, Any]]:
+        shares: int | None = None,
+        cost_basis: float | None = None,
+        strategy_id: str | None = None,
+    ) -> dict[str, Any] | None:
         """Update an existing position."""
         positions = self._load_positions()
         position = next((p for p in positions if p["id"] == position_id), None)
@@ -130,7 +130,7 @@ class PortfolioStore:
         self._save_positions(positions)
         return True
 
-    def get_position(self, position_id: str) -> Optional[dict[str, Any]]:
+    def get_position(self, position_id: str) -> dict[str, Any] | None:
         """Get a single position by ID."""
         positions = self._load_positions()
         return next((p for p in positions if p["id"] == position_id), None)

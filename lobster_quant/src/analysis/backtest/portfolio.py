@@ -8,6 +8,10 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from ...core.data_engine import get_data_engine
+from ...core.indicator_engine import get_indicator_engine
+from ...data.models import BacktestMetrics, BacktestResult, Strategy, Trade
+from ...utils.logging import get_logger
 from .engine import BacktestEngine
 from .metrics import (
     calculate_max_drawdown,
@@ -15,10 +19,6 @@ from .metrics import (
     calculate_sharpe_ratio,
     calculate_win_rate,
 )
-from ...core.data_engine import get_data_engine
-from ...core.indicator_engine import get_indicator_engine
-from ...data.models import BacktestMetrics, BacktestResult, Strategy, Trade
-from ...utils.logging import get_logger
 
 logger = get_logger()
 

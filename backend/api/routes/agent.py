@@ -5,13 +5,9 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
-from typing import Any, AsyncIterator
+from collections.abc import AsyncIterator
+from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request, status
-from fastapi.responses import StreamingResponse
-from sqlalchemy import select
-
-from deployment import redis_url
 from agent.llm import OpenAICompatibleModel
 from agent.memory import MemoryService
 from agent.orchestrator import AgentOrchestrator
@@ -27,6 +23,10 @@ from api.models.agent import (
 from db.models.agent import AgentRun, Conversation, MemoryItem, Plan, Step, ToolCall, ToolResult
 from db.repositories.agent import add_message, append_event, create_conversation, list_events
 from db.session import sync_session_factory
+from deployment import redis_url
+from fastapi import APIRouter, HTTPException, Request, status
+from fastapi.responses import StreamingResponse
+from sqlalchemy import select
 
 router = APIRouter()
 
@@ -72,7 +72,7 @@ def _snapshot(run_id: str) -> dict[str, Any]:
             .where(ToolCall.run_id == run_id)
             .order_by(ToolResult.created_at)
         ).all()
-        for result, call in tool_rows:
+        for result, _call in tool_rows:
             citations.extend(result.citations or [])
         return {
             "id": run.id,

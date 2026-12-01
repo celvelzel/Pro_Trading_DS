@@ -1,9 +1,9 @@
 {
   "domains": {
-    "backend/agent": 122,
-    "backend/api": 432,
-    "backend/tests": 487,
-    "lobster_quant/src": 216,
-    "lobster_quant/tests": 20
+    "backend/agent": 0,
+    "backend/api": 0,
+    "backend/tests": 0,
+    "lobster_quant/src": 0,
+    "lobster_quant/tests": 0
   }
 }

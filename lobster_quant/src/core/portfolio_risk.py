@@ -1,11 +1,11 @@
 """Pure date-aligned portfolio risk calculations; no provider or storage access."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal, localcontext
-from math import sqrt, isfinite
+from math import isfinite, sqrt
 from statistics import mean, stdev
-from typing import Mapping
 
 
 def decimal_value(value: object, *, positive: bool = False) -> Decimal:
@@ -58,9 +58,9 @@ class PortfolioRiskAnalyzer:
         if concentration > Decimal("0.5"):
             warnings.append("high_single_asset_concentration")
         if not active:
-            return dict(weights=weights, total_value=total, concentration=concentration,
-                        cash_weight=weights["CASH"], annualized_volatility=0.0, max_drawdown=0.0,
-                        correlations={}, dates=[], observations=0, warnings=warnings)
+            return {"weights": weights, "total_value": total, "concentration": concentration,
+                        "cash_weight": weights["CASH"], "annualized_volatility": 0.0, "max_drawdown": 0.0,
+                        "correlations": {}, "dates": [], "observations": 0, "warnings": warnings}
         if not active.issubset(histories):
             raise ValueError("Missing history for held asset")
         days, prices, dropped = align_prices({s: histories[s] for s in sorted(active)})
@@ -85,13 +85,13 @@ class PortfolioRiskAnalyzer:
                 sx = stdev(x) if len(x) >= 2 else 0
                 sy = stdev(y) if len(y) >= 2 else 0
                 key = left + "|" + right
-                correlations[key] = (sum((a-mean(x))*(b-mean(y)) for a,b in zip(x,y)) / ((len(x)-1)*sx*sy)) if sx and sy else None
+                correlations[key] = (sum((a-mean(x))*(b-mean(y)) for a,b in zip(x,y, strict=False)) / ((len(x)-1)*sx*sy)) if sx and sy else None
                 if correlations[key] is None:
                     warnings.append("undefined_correlation:" + key)
                 elif correlations[key] > 0.8:
                     warnings.append("high_correlation:" + key)
         if not all(isfinite(x) for x in portfolio) or not isfinite(drawdown) or (volatility is not None and not isfinite(volatility)):
             raise ValueError("Nonfinite statistical result")
-        return dict(weights=weights, total_value=total, concentration=concentration,
-                    cash_weight=weights["CASH"], annualized_volatility=volatility, max_drawdown=drawdown,
-                    correlations=correlations, dates=days, observations=len(portfolio), warnings=warnings)
+        return {"weights": weights, "total_value": total, "concentration": concentration,
+                    "cash_weight": weights["CASH"], "annualized_volatility": volatility, "max_drawdown": drawdown,
+                    "correlations": correlations, "dates": days, "observations": len(portfolio), "warnings": warnings}

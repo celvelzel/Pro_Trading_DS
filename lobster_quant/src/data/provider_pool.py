@@ -7,11 +7,11 @@ protection, and sliding-window metrics.
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional
+from typing import Any
 
-from .circuit_breaker import CircuitBreaker, CircuitBreakerConfig
-from .providers.base import DataProvider
 from ..utils.logging import get_logger
+from .circuit_breaker import CircuitBreaker
+from .providers.base import DataProvider
 
 logger = get_logger()
 
@@ -47,7 +47,7 @@ class ProviderEntry:
     circuit_breaker: CircuitBreaker
     priority: int
     _history: deque = field(default_factory=lambda: deque(maxlen=_MAX_HISTORY))
-    last_used: Optional[datetime] = None
+    last_used: datetime | None = None
 
     # ---- Sliding-window properties ----
 
@@ -80,7 +80,7 @@ class ProviderEntry:
         )
         self.last_used = datetime.now()
 
-    def get_windowed_metrics(self, window_minutes: int = 5) -> Dict[str, Any]:
+    def get_windowed_metrics(self, window_minutes: int = 5) -> dict[str, Any]:
         """Get metrics scoped to a time window.
 
         Args:
@@ -144,7 +144,7 @@ class FallbackChain:
             market: Market identifier (e.g., 'US', 'HK', 'CN')
         """
         self._market = market
-        self._providers: List[ProviderEntry] = []
+        self._providers: list[ProviderEntry] = []
 
     @property
     def market(self) -> str:
@@ -201,7 +201,7 @@ class FallbackChain:
         logger.warning(f"Provider '{name}' not found in {self._market} chain")
         return False
 
-    def get_available_providers(self) -> List[ProviderEntry]:
+    def get_available_providers(self) -> list[ProviderEntry]:
         """Get list of available providers sorted by priority.
 
         Filters out providers whose circuit breaker is in OPEN state
@@ -215,7 +215,7 @@ class FallbackChain:
         available = [e for e in self._providers if e.circuit_breaker.is_available]
         return sorted(available, key=lambda x: x.priority)
 
-    def get_provider_status(self) -> Dict[str, Any]:
+    def get_provider_status(self) -> dict[str, Any]:
         """Get status of all providers for monitoring.
 
         Returns a dictionary suitable for logging, dashboards, or
@@ -246,7 +246,7 @@ class FallbackChain:
             ],
         }
 
-    def get_provider_metrics(self, name: str, window_minutes: int = 5) -> Optional[Dict[str, Any]]:
+    def get_provider_metrics(self, name: str, window_minutes: int = 5) -> dict[str, Any] | None:
         """Get windowed metrics for a specific provider.
 
         Args:

@@ -18,7 +18,6 @@ import pytest
 from lobster_quant.src.core.risk_engine import RiskEngine, get_risk_engine
 from lobster_quant.src.data.models import OFFStatus
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------

@@ -6,11 +6,10 @@ import asyncio
 import time
 
 import pandas as pd
-from pydantic import BaseModel
-
 from agent.schemas import ToolStatus
-from agent.tools.executor import ToolExecutor, ToolExecutionError
+from agent.tools.executor import ToolExecutionError, ToolExecutor
 from agent.tools.registry import ToolRegistry, ToolSpec
+from pydantic import BaseModel
 
 
 class Input(BaseModel):
@@ -100,6 +99,7 @@ def test_builtin_registry_contains_first_three_tools():
 
 def test_market_adapter_returns_bounded_snapshot_from_fake_engine():
     from agent.tools.market import MarketSnapshotInput, get_market_snapshot
+
     from lobster_quant.src.data.models import StockData
 
     frame = pd.DataFrame(

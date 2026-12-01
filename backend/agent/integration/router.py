@@ -11,14 +11,22 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from pydantic import Field, model_validator
-
-from agent.shared import (ArtifactRef, ArtifactStore, BudgetExhausted,
-    CrossMASEnvelope, FinancialConflict, FinancialModel, FinancialExecutionAuthorization,
+from agent.shared import (
+    ArtifactRef,
+    ArtifactStore,
+    BudgetExhausted,
+    CrossMASEnvelope,
+    FinancialConflict,
+    FinancialExecutionAuthorization,
     FinancialExecutionAuthorizationError,
-    MarketInvestigationArtifact, MarketInvestigationRequest,
-    PortfolioReviewRequest, RunBudget)
-from agent.tools.portfolio_snapshot import SnapshotRecord, SnapshotLoader
+    FinancialModel,
+    MarketInvestigationArtifact,
+    MarketInvestigationRequest,
+    PortfolioReviewRequest,
+    RunBudget,
+)
+from agent.tools.portfolio_snapshot import SnapshotLoader, SnapshotRecord
+from pydantic import Field, model_validator
 
 TERMINAL = frozenset({'completed', 'failed', 'cancelled', 'expired'})
 
@@ -326,13 +334,13 @@ class CrossMASRouter:
             try:
                 self.dispatcher.link_runs(run_id, producer['run_id'], version=own['version'],
                     relation_type='artifact_selection', idempotency_key=selection_key, envelope=marker)
-            except FinancialConflict:
+            except FinancialConflict as exc:
                 # A competing selector owns the durable marker; use its winner
                 # without recursive retry or an unbounded version loop.
                 winner = self._existing(run_id, selection_key)
                 if winner:
                     if winner['relation_type'] != 'artifact_selection' or winner['source_run_id'] != run_id:
-                        raise FinancialConflict('Invalid competing selection receipt')
+                        raise FinancialConflict('Invalid competing selection receipt') from exc
                     marker = CrossMASEnvelope.model_validate(winner['envelope'])
                     matches = [(e, r) for e, r in eligible if r['source_run_id'] == winner['target_run_id']
                                and e.message_id == marker.causation_id
