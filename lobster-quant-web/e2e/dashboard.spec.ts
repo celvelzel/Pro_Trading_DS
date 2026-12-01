@@ -10,19 +10,19 @@ test.describe('Dashboard Page', () => {
   })
 
   test('should display market condition card', async ({ page }) => {
-    await expect(page.locator('text=Market Condition')).toBeVisible()
+    await expect(page.getByText('Market Condition', { exact: true })).toBeVisible()
   })
 
   test('should display SPY price card', async ({ page }) => {
-    await expect(page.locator('text=SPY Price')).toBeVisible()
+    await expect(page.getByText('SPY Price', { exact: true })).toBeVisible()
   })
 
   test('should display ON/OFF ratio card', async ({ page }) => {
-    await expect(page.locator('text=ON/OFF Ratio')).toBeVisible()
+    await expect(page.getByText('ON/OFF Ratio', { exact: true })).toBeVisible()
   })
 
   test('should display price chart', async ({ page }) => {
-    await expect(page.locator('text=SPY Price Chart')).toBeVisible()
+    await expect(page.getByText('SPY Price Chart', { exact: true })).toBeVisible()
   })
 
   test('should display quick access section', async ({ page }) => {

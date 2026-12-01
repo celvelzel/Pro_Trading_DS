@@ -14,7 +14,7 @@ test.describe('Scanner Page', () => {
   })
 
   test('should have market selection dropdown', async ({ page }) => {
-    await expect(page.locator('text=Market')).toBeVisible()
+    await expect(page.getByRole('main').getByText('Market', { exact: true })).toBeVisible()
   })
 
   test('should have minimum score slider', async ({ page }) => {
@@ -27,17 +27,17 @@ test.describe('Scanner Page', () => {
 
   test('should allow market selection', async ({ page }) => {
     // Click the market selector
-    await page.click('[role="combobox"]')
+    await page.getByRole('main').getByRole('combobox').click()
     
     // Check that options are visible
-    await expect(page.locator('text=US Stocks')).toBeVisible()
-    await expect(page.locator('text=HK Stocks')).toBeVisible()
-    await expect(page.locator('text=A-Shares')).toBeVisible()
+    await expect(page.getByRole('option', { name: 'US Stocks', exact: true })).toBeVisible()
+    await expect(page.getByRole('option', { name: 'HK Stocks', exact: true })).toBeVisible()
+    await expect(page.getByRole('option', { name: 'A-Shares', exact: true })).toBeVisible()
   })
 
   test('should allow score adjustment', async ({ page }) => {
     // The slider should be present
-    const slider = page.locator('[role="slider"]')
+    const slider = page.getByRole('slider')
     await expect(slider).toBeVisible()
   })
 })

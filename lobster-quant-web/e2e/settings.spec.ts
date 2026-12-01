@@ -10,11 +10,13 @@ test.describe('Settings Page', () => {
   })
 
   test('should display market configuration section', async ({ page }) => {
-    await expect(page.locator('text=Market Configuration')).toBeVisible()
+    await page.getByRole('link', { name: 'Data & Markets' }).click()
+    await expect(page.getByText('Markets', { exact: true })).toBeVisible()
   })
 
   test('should display data configuration section', async ({ page }) => {
-    await expect(page.locator('text=Data Configuration')).toBeVisible()
+    await page.getByRole('link', { name: 'Data & Markets' }).click()
+    await expect(page.getByText('Data & Cache', { exact: true })).toBeVisible()
   })
 
   test('should display scoring weights section', async ({ page }) => {
@@ -22,17 +24,20 @@ test.describe('Settings Page', () => {
   })
 
   test('should have market toggles', async ({ page }) => {
-    await expect(page.locator('text=US Stocks')).toBeVisible()
-    await expect(page.locator('text=HK Stocks')).toBeVisible()
-    await expect(page.locator('text=A-Shares')).toBeVisible()
+    await page.getByRole('link', { name: 'Data & Markets' }).click()
+    await expect(page.getByRole('switch', { name: 'US stocks' })).toBeVisible()
+    await expect(page.getByRole('switch', { name: 'Hong Kong stocks' })).toBeVisible()
+    await expect(page.getByRole('switch', { name: 'A-shares' })).toBeVisible()
   })
 
   test('should have data years slider', async ({ page }) => {
-    await expect(page.locator('text=Data Years')).toBeVisible()
+    await page.getByRole('link', { name: 'Data & Markets' }).click()
+    await expect(page.locator('text=Historical data:')).toBeVisible()
   })
 
   test('should have cache TTL slider', async ({ page }) => {
-    await expect(page.locator('text=Cache TTL')).toBeVisible()
+    await page.getByRole('link', { name: 'Data & Markets' }).click()
+    await expect(page.locator('text=Cache lifetime:')).toBeVisible()
   })
 
   test('should have scoring weight sliders', async ({ page }) => {

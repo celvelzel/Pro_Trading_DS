@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './support/offline'
 
 test.describe('Analysis Page', () => {
   test.beforeEach(async ({ page }) => {
@@ -10,7 +10,9 @@ test.describe('Analysis Page', () => {
   })
 
   test('should have symbol input field', async ({ page }) => {
-    await expect(page.locator('input[placeholder*="AAPL"]')).toBeVisible()
+    await expect(
+      page.getByPlaceholder(/^Enter stock symbol/)
+    ).toBeVisible()
   })
 
   test('should have analyze button', async ({ page }) => {
@@ -19,7 +21,9 @@ test.describe('Analysis Page', () => {
 
   test('should navigate to stock analysis on submit', async ({ page }) => {
     // Fill in the symbol
-    await page.fill('input[placeholder*="AAPL"]', 'AAPL')
+    await page
+      .getByPlaceholder(/^Enter stock symbol/)
+      .fill('AAPL')
     
     // Click analyze button
     await page.click('button:has-text("Analyze")')
@@ -44,26 +48,26 @@ test.describe('Analysis Detail Page', () => {
   })
 
   test('should have analysis tabs', async ({ page }) => {
-    await expect(page.locator('text=Overview')).toBeVisible()
-    await expect(page.locator('text=Technical')).toBeVisible()
-    await expect(page.locator('text=Options')).toBeVisible()
-    await expect(page.locator('text=Signals')).toBeVisible()
-    await expect(page.locator('text=Risk')).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Technical' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Options' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Signals' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Risk' })).toBeVisible()
   })
 
   test('should switch between tabs', async ({ page }) => {
     // Click Technical tab
-    await page.click('text=Technical')
+    await page.getByRole('tab', { name: 'Technical' }).click()
     
     // Should show technical indicators
-    await expect(page.locator('text=RSI')).toBeVisible()
-    await expect(page.locator('text=MACD')).toBeVisible()
+    await expect(page.getByRole('tabpanel', { name: 'Technical' }).getByText('RSI (14)', { exact: true })).toBeVisible()
+    await expect(page.getByText('MACD', { exact: true })).toBeVisible()
   })
 
   test('should display key metrics', async ({ page }) => {
-    await expect(page.locator('text=Volume')).toBeVisible()
-    await expect(page.locator('text=RSI')).toBeVisible()
-    await expect(page.locator('text=ATR %')).toBeVisible()
-    await expect(page.locator('text=Signal Score')).toBeVisible()
+    await expect(page.locator('div').getByText('Volume', { exact: true }).and(page.locator('div'))).toBeVisible()
+    await expect(page.locator('div').getByText('RSI', { exact: true }).and(page.locator('div'))).toBeVisible()
+    await expect(page.locator('div').getByText('ATR %', { exact: true }).and(page.locator('div'))).toBeVisible()
+    await expect(page.locator('div').getByText('Signal Score', { exact: true }).and(page.locator('div'))).toBeVisible()
   })
 })

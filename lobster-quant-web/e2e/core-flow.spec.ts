@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './support/offline'
 
 /**
  * Core Flow E2E Tests
@@ -75,7 +75,7 @@ test.describe('Core Flow — Dashboard', () => {
   test('should render the dashboard with key cards', async ({ page }) => {
     await expect(page.locator('h1')).toHaveText('Dashboard')
     await expect(page.locator('text=Market Condition')).toBeVisible()
-    await expect(page.locator('text=SPY Price')).toBeVisible()
+    await expect(page.getByText('SPY Price', { exact: true })).toBeVisible()
     await expect(page.locator('text=ON/OFF Ratio')).toBeVisible()
   })
 
@@ -100,16 +100,16 @@ test.describe('Core Flow — Scanner', () => {
   test('should render scanner with controls', async ({ page }) => {
     await expect(page.locator('h1')).toHaveText('Stock Scanner')
     await expect(page.locator('text=Scan Parameters')).toBeVisible()
-    await expect(page.locator('text=Market')).toBeVisible()
-    await expect(page.locator('text=Minimum Score')).toBeVisible()
-    await expect(page.locator('button:has-text("Scan")')).toBeVisible()
+    await expect(page.getByRole('main').getByText('Market', { exact: true })).toBeVisible()
+    await expect(page.getByText(/^Minimum Score:/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Scan Stocks' })).toBeVisible()
   })
 
   test('should open market dropdown and show all market options', async ({ page }) => {
-    await page.click('[role="combobox"]')
-    await expect(page.locator('text=US Stocks')).toBeVisible()
-    await expect(page.locator('text=HK Stocks')).toBeVisible()
-    await expect(page.locator('text=A-Shares')).toBeVisible()
+    await page.getByRole('main').getByRole('combobox').click()
+    await expect(page.getByRole('option', { name: 'US Stocks', exact: true })).toBeVisible()
+    await expect(page.getByRole('option', { name: 'HK Stocks', exact: true })).toBeVisible()
+    await expect(page.getByRole('option', { name: 'A-Shares', exact: true })).toBeVisible()
   })
 })
 
@@ -119,13 +119,13 @@ test.describe('Core Flow — Analysis', () => {
   test('should render analysis landing with input', async ({ page }) => {
     await page.goto('/analysis')
     await expect(page.locator('h1')).toHaveText('Stock Analysis')
-    await expect(page.locator('input[placeholder*="AAPL"]')).toBeVisible()
+    await expect(page.getByPlaceholder(/^Enter stock symbol/)).toBeVisible()
     await expect(page.locator('button:has-text("Analyze")')).toBeVisible()
   })
 
   test('should navigate to stock detail on symbol submit', async ({ page }) => {
     await page.goto('/analysis')
-    await page.fill('input[placeholder*="AAPL"]', 'MSFT')
+    await page.getByPlaceholder(/^Enter stock symbol/).fill('MSFT')
     await page.click('button:has-text("Analyze")')
     await expect(page).toHaveURL(/\/analysis\/MSFT/)
   })
@@ -135,23 +135,23 @@ test.describe('Core Flow — Analysis', () => {
     await expect(page.locator('h1')).toHaveText('AAPL')
 
     // Tabs
-    await expect(page.locator('text=Overview')).toBeVisible()
-    await expect(page.locator('text=Technical')).toBeVisible()
-    await expect(page.locator('text=Options')).toBeVisible()
-    await expect(page.locator('text=Signals')).toBeVisible()
-    await expect(page.locator('text=Risk')).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Technical' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Options' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Signals' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Risk' })).toBeVisible()
 
     // Key metrics
-    await expect(page.locator('text=Volume')).toBeVisible()
-    await expect(page.locator('text=RSI')).toBeVisible()
-    await expect(page.locator('text=Signal Score')).toBeVisible()
+    await expect(page.locator('div').getByText('Volume', { exact: true }).and(page.locator('div'))).toBeVisible()
+    await expect(page.locator('div').getByText('RSI', { exact: true }).and(page.locator('div'))).toBeVisible()
+    await expect(page.locator('div').getByText('Signal Score', { exact: true }).and(page.locator('div'))).toBeVisible()
   })
 
   test('should switch tabs on stock detail page', async ({ page }) => {
     await page.goto('/analysis/AAPL')
-    await page.click('text=Technical')
-    await expect(page.locator('text=RSI')).toBeVisible()
-    await expect(page.locator('text=MACD')).toBeVisible()
+    await page.getByRole('tab', { name: 'Technical' }).click()
+    await expect(page.getByRole('tabpanel', { name: 'Technical' }).getByText('RSI (14)', { exact: true })).toBeVisible()
+    await expect(page.getByText('MACD', { exact: true })).toBeVisible()
   })
 })
 
@@ -164,15 +164,16 @@ test.describe('Core Flow — Backtest', () => {
 
   test('should render backtest with parameters', async ({ page }) => {
     await expect(page.locator('h1')).toHaveText('Strategy Backtest')
-    await expect(page.locator('text=Backtest Parameters')).toBeVisible()
-    await expect(page.locator('input[placeholder*="SPY"]')).toBeVisible()
-    await expect(page.locator('text=Holding Days')).toBeVisible()
-    await expect(page.locator('text=Minimum Score')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Advanced Parameters' })).toBeVisible()
+    await expect(page.getByLabel('Stock Symbol', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Advanced Parameters' }).click()
+    await expect(page.getByLabel('Start Date')).toBeVisible()
+    await expect(page.getByLabel('End Date')).toBeVisible()
     await expect(page.locator('button:has-text("Run Backtest")')).toBeVisible()
   })
 
   test('should accept symbol input', async ({ page }) => {
-    const input = page.locator('input[placeholder*="SPY"]')
+    const input = page.getByLabel('Stock Symbol', { exact: true })
     await input.fill('AAPL')
     await expect(input).toHaveValue('AAPL')
   })
@@ -187,15 +188,16 @@ test.describe('Core Flow — Settings', () => {
 
   test('should render settings with all sections', async ({ page }) => {
     await expect(page.locator('h1')).toHaveText('Settings')
-    await expect(page.locator('text=Market Configuration')).toBeVisible()
-    await expect(page.locator('text=Data Configuration')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Data & Markets' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'OFF Filter' })).toBeVisible()
     await expect(page.locator('text=Scoring Weights')).toBeVisible()
   })
 
   test('should display market toggles', async ({ page }) => {
-    await expect(page.locator('text=US Stocks')).toBeVisible()
-    await expect(page.locator('text=HK Stocks')).toBeVisible()
-    await expect(page.locator('text=A-Shares')).toBeVisible()
+    await page.getByRole('link', { name: 'Data & Markets' }).click()
+    await expect(page.getByRole('switch', { name: 'US stocks' })).toBeVisible()
+    await expect(page.getByRole('switch', { name: 'Hong Kong stocks' })).toBeVisible()
+    await expect(page.getByRole('switch', { name: 'A-shares' })).toBeVisible()
   })
 
   test('should display scoring weight sliders', async ({ page }) => {
@@ -216,7 +218,8 @@ test.describe('Core Flow — Settings', () => {
 test.describe('Core Flow — Theme Toggle', () => {
   test('should toggle between light and dark themes', async ({ page }) => {
     await page.goto('/dashboard')
-    const themeButton = page.locator('button:has-text("Toggle theme")')
+    await page.emulateMedia({ colorScheme: 'light' })
+    const themeButton = page.getByRole('button', { name: 'Toggle color theme' })
     await expect(themeButton).toBeVisible()
 
     // Toggle to dark
@@ -235,10 +238,10 @@ test.describe('Core Flow — Mobile Navigation', () => {
     await page.goto('/dashboard')
 
     // Mobile nav should be visible
-    await expect(page.locator('nav.md\\:hidden')).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible()
 
     // Navigate via mobile nav
-    await page.click('nav.md\\:hidden >> text=Scanner')
-    await expect(page).toHaveURL(/\/scanner/)
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Analysis' }).click()
+    await expect(page).toHaveURL(/\/analysis/)
   })
 })

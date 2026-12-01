@@ -10,19 +10,21 @@ test.describe('Backtest Page', () => {
   })
 
   test('should display backtest parameters card', async ({ page }) => {
-    await expect(page.locator('text=Backtest Parameters')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Advanced Parameters' })).toBeVisible()
   })
 
   test('should have symbol input field', async ({ page }) => {
-    await expect(page.locator('input[placeholder*="SPY"]')).toBeVisible()
+    await expect(page.getByLabel('Stock Symbol', { exact: true })).toBeVisible()
   })
 
-  test('should have holding days slider', async ({ page }) => {
-    await expect(page.locator('text=Holding Days')).toBeVisible()
+  test('should offer an advanced start date', async ({ page }) => {
+    await page.getByRole('button', { name: 'Advanced Parameters' }).click()
+    await expect(page.getByLabel('Start Date')).toBeVisible()
   })
 
-  test('should have minimum score slider', async ({ page }) => {
-    await expect(page.locator('text=Minimum Score')).toBeVisible()
+  test('should offer an advanced end date', async ({ page }) => {
+    await page.getByRole('button', { name: 'Advanced Parameters' }).click()
+    await expect(page.getByLabel('End Date')).toBeVisible()
   })
 
   test('should have run backtest button', async ({ page }) => {
@@ -30,13 +32,13 @@ test.describe('Backtest Page', () => {
   })
 
   test('should allow symbol input', async ({ page }) => {
-    const input = page.locator('input[placeholder*="SPY"]')
+    const input = page.getByLabel('Stock Symbol', { exact: true })
     await input.fill('AAPL')
     await expect(input).toHaveValue('AAPL')
   })
 
-  test('should allow holding days adjustment', async ({ page }) => {
-    const slider = page.locator('[role="slider"]').first()
-    await expect(slider).toBeVisible()
+  test('should allow multi-symbol portfolio input', async ({ page }) => {
+    await page.getByRole('tab', { name: 'Portfolio' }).click()
+    await expect(page.getByLabel('Stock Symbols (comma-separated)')).toBeVisible()
   })
 })

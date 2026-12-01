@@ -2,6 +2,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { test, expect } from '@playwright/test'
+import { portfolioDir } from './support/servers'
 // Actual typed API only: no route mocks. Run with the synthetic API service available.
 for (const workflow of ['market', 'portfolio', 'combined']) {
   test(`${workflow} typed synthetic end-to-end`, async ({ page }) => {
@@ -36,7 +37,7 @@ for (const workflow of ['market', 'portfolio', 'combined']) {
 for (const workflow of ['portfolio', 'combined'] as const) {
 test(`Portfolio ${workflow} entry uses synthetic request and preserves holdings/cash bytes`, async ({ page }) => {
   test.setTimeout(90000)
-  const dataDirectory = process.env.FINANCIAL_E2E_PORTFOLIO_DATA_DIR || resolve(process.cwd(), '../backend/data/portfolio')
+  const dataDirectory = portfolioDir
   expect(existsSync(dataDirectory), 'API portfolio storage directory must exist').toBe(true)
   expect(statSync(dataDirectory).isDirectory(), 'API portfolio storage path must be a directory').toBe(true)
   const digest = () => ['positions.json', 'cash.json'].map(name => {

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './support/offline'
 
 test.describe('Navigation', () => {
   test('should navigate between pages using sidebar', async ({ page }) => {
@@ -36,11 +36,11 @@ test.describe('Navigation', () => {
     await page.goto('/dashboard')
     
     // Mobile nav should be visible
-    await expect(page.locator('nav.md\\:hidden')).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible()
     
     // Click Scanner in mobile nav
-    await page.click('nav.md\\:hidden >> text=Scanner')
-    await expect(page).toHaveURL(/\/scanner/)
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Analysis' }).click()
+    await expect(page).toHaveURL(/\/analysis/)
   })
 
   test('should navigate to stock analysis from search', async ({ page }) => {
@@ -60,7 +60,8 @@ test.describe('Navigation', () => {
     await page.goto('/dashboard')
     
     // Theme toggle should be visible
-    const themeButton = page.locator('button:has-text("Toggle theme")')
+    await page.emulateMedia({ colorScheme: 'light' })
+    const themeButton = page.getByRole('button', { name: 'Toggle color theme' })
     await expect(themeButton).toBeVisible()
     
     // Click to toggle theme

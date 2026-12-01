@@ -78,6 +78,9 @@ jobs:
   web:
     name: Web application
     runs-on: ubuntu-latest
+    env:
+      E2E_API_URL: http://127.0.0.1:18001
+      E2E_WEB_URL: http://localhost:3001
     defaults:
       run:
         working-directory: lobster-quant-web
@@ -98,3 +101,25 @@ jobs:
         run: npm run test:unit
       - name: Build
         run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies for browser tests
+        working-directory: ${{ github.workspace }}
+        run: python tools/ci/install_python_dependencies.py
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test the built application in Chromium
+        run: npm run test:e2e -- --project=chromium
+        env:
+          E2E_DATA_DIR: ${{ runner.temp }}/pro-trading-e2e
+          E2E_WEB_COMMAND: npm run start -- --port 3001
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: |
+            lobster-quant-web/playwright-report/
+            lobster-quant-web/test-results/
