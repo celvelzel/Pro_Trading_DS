@@ -3,19 +3,22 @@ Portfolio Store - JSON persistence for real portfolio positions and P&L tracking
 Separate from simulation — this tracks actual holdings.
 """
 
-import json
 import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
+from .json_io import read_json, write_json
+
 
 class PortfolioStore:
     """Manages portfolio position persistence to JSON files."""
 
-    def __init__(self, data_dir: str = "data"):
+    def __init__(self, data_dir: str = "data", portfolio_dir: str | Path | None = None):
         self.data_dir = Path(data_dir)
-        self.portfolio_dir = self.data_dir / "portfolio"
+        self.portfolio_dir = (
+            Path(portfolio_dir) if portfolio_dir else self.data_dir / "portfolio"
+        )
         self.positions_file = self.portfolio_dir / "positions.json"
         self.cash_file = self.portfolio_dir / "cash.json"
         self._ensure_dirs()
@@ -24,37 +27,32 @@ class PortfolioStore:
         """Create directories if they don't exist."""
         self.portfolio_dir.mkdir(parents=True, exist_ok=True)
 
+    def read_positions(self) -> list[dict[str, Any]] | None:
+        """Read the raw positions file, or None when it is missing or unparseable."""
+
+        return read_json(self.positions_file, default=None)
+
+    def read_cash(self) -> dict[str, Any] | None:
+        """Read the raw cash file, or None when it is missing or unparseable."""
+
+        return read_json(self.cash_file, default=None)
+
     def _load_positions(self) -> list[dict[str, Any]]:
         """Load all positions from disk."""
-        if not self.positions_file.exists():
-            return []
-        try:
-            with open(self.positions_file, encoding="utf-8") as f:
-                return json.load(f)
-        except (json.JSONDecodeError, Exception):
-            return []
+
+        return self.read_positions() or []
 
     def _save_positions(self, positions: list[dict[str, Any]]) -> None:
         """Save positions to disk."""
-        self._ensure_dirs()
-        with open(self.positions_file, "w", encoding="utf-8") as f:
-            json.dump(positions, f, indent=2, default=str)
+        write_json(self.positions_file, positions)
 
     def _load_cash(self) -> dict[str, Any]:
         """Load cash balance from disk."""
-        if not self.cash_file.exists():
-            return {"balance": 100000.0, "updated_at": datetime.now().isoformat()}
-        try:
-            with open(self.cash_file, encoding="utf-8") as f:
-                return json.load(f)
-        except (json.JSONDecodeError, Exception):
-            return {"balance": 100000.0, "updated_at": datetime.now().isoformat()}
+        return self.read_cash() or {"balance": 100000.0, "updated_at": datetime.now().isoformat()}
 
     def _save_cash(self, cash_data: dict[str, Any]) -> None:
         """Save cash balance to disk."""
-        self._ensure_dirs()
-        with open(self.cash_file, "w", encoding="utf-8") as f:
-            json.dump(cash_data, f, indent=2, default=str)
+        write_json(self.cash_file, cash_data)
 
     # =========================================================================
     # Position CRUD

@@ -20,6 +20,7 @@ from agent.tools.portfolio_snapshot import SnapshotRecord, Holding, ValuationQuo
 from agent.tools.portfolio_risk import AssetHistory, HistoryBar as RiskBar
 from agent.tools.allocation import AssetClassification
 from db.models import FinancialDataset
+from lobster_quant.src.storage.portfolio_store import PortfolioStore
 
 PREFIX = 'live-financial-v1:'
 
@@ -72,14 +73,14 @@ def load_dataset(sessions, dataset_id, conversation_id=None):
 
 
 def read_holdings(directory=None):
-    """No PortfolioStore construction: it supplies virtual default cash."""
+    """Read the real holdings and cash, without the display default balance."""
     # Match the existing Portfolio API's data/portfolio directory in its API process.
-    path = Path(directory or os.getenv('FINANCIAL_PORTFOLIO_DIR', 'data/portfolio'))
-    try:
-        positions = json.loads((path / 'positions.json').read_text(encoding='utf-8-sig'))
-        cash = json.loads((path / 'cash.json').read_text(encoding='utf-8-sig'))
-    except (OSError, ValueError) as exc:
-        raise ValueError('请先在持仓页保存实际持仓和实际现金；缺失文件不会使用默认现金。') from exc
+    portfolio_dir = directory or os.getenv('FINANCIAL_PORTFOLIO_DIR', 'data/portfolio')
+    store = PortfolioStore(portfolio_dir=portfolio_dir)
+    positions = store.read_positions()
+    cash = store.read_cash()
+    if positions is None or cash is None:
+        raise ValueError('请先在持仓页保存实际持仓和实际现金；缺失文件不会使用默认现金。')
     if not isinstance(positions, list) or not isinstance(cash, dict) or 'balance' not in cash:
         raise ValueError('持仓或现金文件格式不正确。')
     holdings = []

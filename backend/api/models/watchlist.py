@@ -7,13 +7,6 @@ from pydantic import BaseModel, Field
 from typing import Optional
 
 
-class WatchlistData(BaseModel):
-    """Watchlist data stored on disk."""
-    symbols: list[str] = Field(default_factory=list)
-    groups: dict[str, list[str]] = Field(default_factory=dict)
-    tags: dict[str, list[str]] = Field(default_factory=dict)
-
-
 class WatchlistResponse(BaseModel):
     """Response model for watchlist."""
     symbols: list[str] = Field(default_factory=list)

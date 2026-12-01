@@ -166,6 +166,26 @@ def test_strict_holdings_requires_actual_cash_and_preserves_files(tmp_path):
     assert 'cost_basis' not in holdings[0].model_dump()
 
 
+def test_strict_holdings_reads_bom_encoded_files(tmp_path):
+    (tmp_path/'positions.json').write_text(json.dumps([{'symbol':'MU','shares':10}]),encoding='utf-8-sig')
+    (tmp_path/'cash.json').write_text(json.dumps({'balance':2000}),encoding='utf-8-sig')
+    holdings,balance=live.read_holdings(tmp_path)
+    assert balance==Decimal(2000) and holdings[0].symbol=='MU'
+
+
+def test_strict_holdings_accepts_zero_cash(tmp_path):
+    (tmp_path/'positions.json').write_text(json.dumps([{'symbol':'MU','shares':10}]))
+    (tmp_path/'cash.json').write_text(json.dumps({'balance':0}))
+    holdings,balance=live.read_holdings(tmp_path)
+    assert balance==Decimal(0) and holdings[0].quantity==10
+
+
+def test_strict_holdings_rejects_non_usd_position_currency(tmp_path):
+    (tmp_path/'positions.json').write_text(json.dumps([{'symbol':'MU','shares':10,'currency':'HKD'}]))
+    (tmp_path/'cash.json').write_text(json.dumps({'balance':2000}))
+    with pytest.raises(ValueError,match='USD'): live.read_holdings(tmp_path)
+
+
 @pytest.mark.parametrize('positions,cash',[
     ([{'symbol':'0700.HK','shares':10}],{'balance':2000}),
     ([{'symbol':'MU','shares':-10}],{'balance':2000}),
