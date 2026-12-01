@@ -53,7 +53,11 @@ export default function AnalysisDetailPage() {
   const { data: indicators, isLoading: indicatorsLoading } = useStockIndicators(symbol)
   const { data: signals, isLoading: signalsLoading } = useStockSignals(symbol)
   const { data: signalHistory } = useStockSignalHistory(symbol)
-  const { data: options, isLoading: optionsLoading } = useStockOptions(symbol)
+  const {
+    data: options,
+    isLoading: optionsLoading,
+    isError: optionsFailed,
+  } = useStockOptions(symbol)
   const { data: risk, isLoading: riskLoading } = useStockRisk(symbol)
 
   // Multi-timeframe candle data
@@ -352,6 +356,13 @@ export default function AnalysisDetailPage() {
 
         {/* Options Tab */}
         <TabsContent value="options" className="space-y-4">
+          {optionsFailed && !optionsLoading && (
+            <Card className="border-warning/40">
+              <CardContent className="p-4 text-sm text-muted-foreground">
+                期权链数据不可用，Max Pain、Put/Call Ratio 与支撑阻力位需要真实期权链才能计算。
+              </CardContent>
+            </Card>
+          )}
           {options?.estimated && (
             <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
               ⚠️ 估算值 · 基于价格走势 · 非真实期权链

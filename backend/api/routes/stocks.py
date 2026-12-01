@@ -16,6 +16,7 @@ from api.models.stocks import (
 )
 from api.cache import cache_get, cache_set, make_cache_key
 from api.deps import get_data_engine_dep, get_indicator_engine_dep
+from api.error_handler import DataFetchError, handle_data_errors
 from api.stock_name_map import lookup_name
 
 
@@ -228,16 +229,19 @@ async def get_signals(symbol: str):
 
 
 @router.get("/{symbol}/options", response_model=OptionsAnalysis)
+@handle_data_errors
 async def get_options_analysis(symbol: str):
     """
     Get options analysis for a stock.
-    
-    Tries real options chain data from yfinance first.
-    Falls back to price-based estimation if unavailable.
-    
+
+    Only a real options chain is served. When the chain cannot be fetched
+    the request is reported as unavailable instead of publishing a price
+    derived estimate, because a number derived from daily bars is not
+    options data.
+
     Args:
         symbol: Stock symbol
-    
+
     Returns:
         Options analysis including Max Pain, Put/Call ratio, Support/Resistance
     """
@@ -246,62 +250,28 @@ async def get_options_analysis(symbol: str):
     if cached is not None:
         return cached
 
-    try:
-        # --- Attempt real options data from yfinance ---
-        from lobster_quant.src.data.providers.options_provider import get_options_provider
+    from lobster_quant.src.data.providers.options_provider import get_options_provider
 
-        options_provider = get_options_provider()
-        real_data = options_provider.fetch_options(symbol)
+    options_provider = get_options_provider()
+    real_data = options_provider.fetch_options(symbol)
 
-        if real_data is not None:
-            result = OptionsAnalysis(
-                maxPain=real_data.max_pain,
-                putCallRatio=real_data.put_call_ratio,
-                support=real_data.support,
-                resistance=real_data.resistance,
-                estimated=False,
-                estimation_method="yfinance-option-chain",
-                disclaimer="基于真实期权链数据",
-            )
-            cache_set("options", make_cache_key(symbol), result)
-            return result
-
-        # --- Fallback: price-based estimation ---
-        from lobster_quant.src.ui.pages.quant_tool_indicators import (
-            calc_max_pain,
-            find_support_resistance,
-            calc_put_call_ratio,
+    if real_data is None:
+        raise DataFetchError(
+            detail=f"期权链数据不可用：{symbol} 没有可用的真实期权链。",
+            source="yfinance",
         )
-        
-        data_engine = get_data_engine_dep()
-        stock_data = data_engine.fetch_stock(symbol)
-        
-        if stock_data is None:
-            raise HTTPException(status_code=404, detail=f"Stock {symbol} not found")
-        
-        df = stock_data.daily
-        current_price = df['close'].iloc[-1]
-        
-        # Calculate options metrics from price data
-        max_pain = calc_max_pain(df, current_price)
-        support, resistance = find_support_resistance(df)
-        put_call_ratio = calc_put_call_ratio(df)
-        
-        result = OptionsAnalysis(
-            maxPain=float(max_pain) if max_pain else float(current_price),
-            putCallRatio=float(put_call_ratio) if put_call_ratio else 1.0,
-            support=[float(s) for s in support[:3]] if support else [],
-            resistance=[float(r) for r in resistance[:3]] if resistance else [],
-            estimated=True,
-            estimation_method="price-based-technical-derivation",
-            disclaimer="此数据为基于价格走势的技术面估算，不代表真实期权市场数据",
-        )
-        cache_set("options", make_cache_key(symbol), result)
-        return result
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+
+    result = OptionsAnalysis(
+        maxPain=real_data.max_pain,
+        putCallRatio=real_data.put_call_ratio,
+        support=real_data.support,
+        resistance=real_data.resistance,
+        estimated=False,
+        estimationMethod="yfinance-option-chain",
+        disclaimer="基于真实期权链数据",
+    )
+    cache_set("options", make_cache_key(symbol), result)
+    return result
 
 
 @router.get("/{symbol}/risk", response_model=RiskAssessment)

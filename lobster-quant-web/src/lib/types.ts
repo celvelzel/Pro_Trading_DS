@@ -75,6 +75,7 @@ export interface OptionsAnalysis {
   support: number[]
   resistance: number[]
   estimated: boolean
+  estimationMethod?: string
   disclaimer?: string
 }
 

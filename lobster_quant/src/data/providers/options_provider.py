@@ -1,7 +1,10 @@
 """
 Lobster Quant - Options Data Provider
 Real options chain data from yfinance with 15-minute caching.
-Falls back to price-based estimation when options data is unavailable.
+
+There is no price based fallback: an estimate derived from daily bars is not
+options data. ``fetch_options`` returns None when no chain is available and
+the caller reports the data as unavailable.
 """
 
 import time

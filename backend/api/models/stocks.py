@@ -81,15 +81,20 @@ class Signal(BaseModel):
 
 
 class OptionsAnalysis(BaseModel):
-    """Options chain analysis summary."""
+    """Options chain analysis summary.
+
+    The values describe a real options chain. A price derived estimate is not
+    options data, so it is not part of this contract: when no chain is
+    available the request fails with 503 instead of returning a body.
+    """
 
     maxPain: float
     putCallRatio: float
     support: List[float]
     resistance: List[float]
-    estimated: bool = Field(default=True, description="Whether this data is estimated from price, not real options chain")
-    estimation_method: str = Field(default="price-based-technical-derivation", description="Method used to derive the estimated values")
-    disclaimer: str = Field(default="此数据为基于价格走势的技术面估算，不代表真实期权市场数据", description="Disclaimer about data source")
+    estimated: bool = Field(default=False, description="Whether this data is estimated from price, not real options chain")
+    estimationMethod: str = Field(default="yfinance-option-chain", description="Method used to derive the values")
+    disclaimer: str = Field(default="基于真实期权链数据", description="Disclaimer about data source")
 
 
 # ============================================================================
