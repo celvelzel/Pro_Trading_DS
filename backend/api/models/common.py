@@ -30,6 +30,9 @@ class ErrorDetail(BaseModel):
     code: str = Field(..., description="Machine-readable error code, e.g. NOT_FOUND")
     message: str = Field(..., description="Human-readable error message")
     detail: Optional[str] = Field(None, description="Additional detail")
+    source: Optional[str] = Field(
+        None, description="Which external source failed, when the failure came from one"
+    )
 
 
 class ErrorResponse(BaseModel):

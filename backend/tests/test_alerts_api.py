@@ -170,11 +170,12 @@ class TestAlertsApi:
         response = client.get("/api/alerts/triggered")
 
         assert response.status_code == 503
-        error = response.json()["error"]
+        body = response.json()
+        error = body["error"]
         assert error["code"] == "DATA_UNAVAILABLE"
         assert error["detail"] == "No data available for AAPL"
         assert error["source"] == "yfinance"
-        assert error["request_id"]
+        assert body["request_id"]
 
 
 class TestStrategySignalsEndpoint:

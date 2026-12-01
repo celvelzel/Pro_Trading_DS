@@ -3,7 +3,7 @@ Lobster Quant - FastAPI Backend
 REST API for the quantitative trading analysis platform.
 """
 
-from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -12,10 +12,11 @@ from contextlib import asynccontextmanager
 import logging
 import sys
 import os
-import uuid
 from time import monotonic
+from starlette.exceptions import HTTPException
 
-from observability.logging import request_scope
+from api.error_handler import build_error_response
+from observability.logging import request_context, request_scope
 from observability.metrics import metrics, observe_request
 
 logger = logging.getLogger("lobster_quant")
@@ -106,29 +107,10 @@ _HTTP_STATUS_TO_CODE: dict[int, str] = {
 }
 
 
-def _build_error_response(
-    status_code: int,
-    code: str,
-    message: str,
-    detail: str | None = None,
-    request_id: str | None = None,
-) -> JSONResponse:
-    """Build a unified error JSONResponse."""
-    from api.models.common import ErrorResponse, ErrorDetail
-
-    rid = request_id or str(uuid.uuid4())
-    body = ErrorResponse(
-        error=ErrorDetail(code=code, message=message, detail=detail),
-        detail=message,
-        request_id=rid,
-    )
-    return JSONResponse(status_code=status_code, content=body.model_dump())
-
-
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
     """Handle FastAPI HTTPException with unified error format."""
-    request_id = str(uuid.uuid4())
+    request_id = request_context()
     code = _HTTP_STATUS_TO_CODE.get(exc.status_code, "HTTP_ERROR")
     detail_msg = str(exc.detail)
 
@@ -141,7 +123,7 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
         request.url.path,
     )
 
-    return _build_error_response(
+    return build_error_response(
         status_code=exc.status_code,
         code=code,
         message=detail_msg,
@@ -155,7 +137,7 @@ async def validation_exception_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
     """Handle FastAPI request validation errors with unified format."""
-    request_id = str(uuid.uuid4())
+    request_id = request_context()
     errors = exc.errors()
     # Flatten the first error message for the user
     messages = []
@@ -172,7 +154,7 @@ async def validation_exception_handler(
         request.url.path,
     )
 
-    return _build_error_response(
+    return build_error_response(
         status_code=422,
         code="VALIDATION_ERROR",
         message="Request validation failed",
@@ -184,7 +166,7 @@ async def validation_exception_handler(
 @app.exception_handler(Exception)
 async def general_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Catch-all handler for unhandled exceptions."""
-    request_id = str(uuid.uuid4())
+    request_id = request_context()
 
     logger.error(
         "[%s] Unhandled exception: %s | %s %s",
@@ -195,7 +177,7 @@ async def general_exception_handler(request: Request, exc: Exception) -> JSONRes
         exc_info=True,
     )
 
-    return _build_error_response(
+    return build_error_response(
         status_code=500,
         code="INTERNAL_ERROR",
         message="Internal server error",
