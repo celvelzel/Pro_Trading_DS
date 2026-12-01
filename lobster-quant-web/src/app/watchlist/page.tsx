@@ -9,12 +9,12 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { WatchlistTable } from '@/components/watchlist/WatchlistTable'
 import { WatchlistAddDialog } from '@/components/watchlist/WatchlistAddDialog'
 import { StockCompareView } from '@/components/watchlist/StockCompareView'
-import { useSyncWatchlist } from '@/stores/watchlistStore'
+import { useWatchlist } from '@/hooks/useWatchlist'
 import { useWatchlistData } from '@/hooks/useWatchlistData'
 import { Plus, Search, List } from 'lucide-react'
 
 export default function WatchlistPage() {
-  const { symbols, addSymbol } = useSyncWatchlist()
+  const { symbols, addSymbol } = useWatchlist()
   const { stocks, isLoading, refetch } = useWatchlistData()
   const [addDialogOpen, setAddDialogOpen] = useState(false)
   const [compareSymbols, setCompareSymbols] = useState<string[]>([])

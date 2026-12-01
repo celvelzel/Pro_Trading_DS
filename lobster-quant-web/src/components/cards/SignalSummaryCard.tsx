@@ -4,7 +4,7 @@ import { memo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useWatchlistData } from '@/hooks/useWatchlistData'
-import { useSyncWatchlist } from '@/stores/watchlistStore'
+import { useWatchlist } from '@/hooks/useWatchlist'
 import { cn } from '@/lib/utils'
 import { TrendingUp, TrendingDown, Minus, AlertCircle } from 'lucide-react'
 
@@ -31,7 +31,7 @@ const SIGNAL_STYLES = {
 
 export const SignalSummaryCard = memo(function SignalSummaryCard() {
   const { stocks, isLoading } = useWatchlistData()
-  const { symbols } = useSyncWatchlist()
+  const { symbols } = useWatchlist()
 
   if (symbols.length === 0) {
     return (

@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Plus, ListPlus } from 'lucide-react'
-import { useSyncWatchlist } from '@/stores/watchlistStore'
+import { useWatchlist } from '@/hooks/useWatchlist'
 
 interface WatchlistAddDialogProps {
   open: boolean
@@ -44,7 +44,7 @@ export function WatchlistAddDialog({
   open,
   onOpenChange,
 }: WatchlistAddDialogProps) {
-  const { addSymbol, bulkAddSymbols, groups } = useSyncWatchlist()
+  const { addSymbol, bulkAddSymbols, groups } = useWatchlist()
   const [symbol, setSymbol] = useState('')
   const [bulkSymbols, setBulkSymbols] = useState('')
   const [selectedGroup, setSelectedGroup] = useState<string>('none')

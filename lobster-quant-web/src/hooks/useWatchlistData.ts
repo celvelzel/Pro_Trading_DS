@@ -1,8 +1,8 @@
 'use client'
 
 import { useQueries } from '@tanstack/react-query'
-import { useWatchlistStore } from '@/stores/watchlistStore'
 import { api } from '@/lib/api'
+import { useWatchlistQuery } from '@/hooks/useWatchlist'
 import type { StockData, Signal } from '@/lib/types'
 
 // ============================================================================
@@ -33,6 +33,8 @@ const CACHE_TIMING = {
   SIGNAL: { staleTime: 2 * 60 * 1000, gcTime: 10 * 60 * 1000 },
 } as const
 
+const EMPTY_SYMBOLS: string[] = []
+
 // ============================================================================
 // Hook
 // ============================================================================
@@ -53,7 +55,8 @@ const CACHE_TIMING = {
  * @returns Object with `stocks` array, `isLoading` flag, and `refetch` function
  */
 export function useWatchlistData() {
-  const { symbols } = useWatchlistStore()
+  const { data } = useWatchlistQuery()
+  const symbols = data?.symbols ?? EMPTY_SYMBOLS
 
   // Fetch stock data for all symbols in parallel
   const stockQueries = useQueries({

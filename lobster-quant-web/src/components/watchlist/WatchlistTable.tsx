@@ -26,7 +26,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu'
-import { useSyncWatchlist } from '@/stores/watchlistStore'
+import { useWatchlist } from '@/hooks/useWatchlist'
 import type { WatchlistStockData } from '@/hooks/useWatchlistData'
 import { ManageTagsDialog } from './ManageTagsDialog'
 import { ManageGroupsDialog } from './ManageGroupsDialog'
@@ -116,7 +116,7 @@ function StockRowSkeleton() {
 }
 
 function StockRowActions({ symbol }: { symbol: string }) {
-  const { groups, addToGroup, removeFromGroup } = useSyncWatchlist()
+  const { groups, addToGroup, removeFromGroup } = useWatchlist()
   const [tagsDialogOpen, setTagsDialogOpen] = useState(false)
   const groupNames = Object.keys(groups).sort()
 
@@ -180,7 +180,7 @@ function StockRowActions({ symbol }: { symbol: string }) {
 }
 
 function StockRow({ stock }: { stock: WatchlistStockData }) {
-  const { selectedSymbols, toggleSelect, tags, groups } = useSyncWatchlist()
+  const { selectedSymbols, toggleSelect, tags, groups } = useWatchlist()
   const isSelected = selectedSymbols.includes(stock.symbol)
   const symbolTags = tags[stock.symbol] || []
 
@@ -287,7 +287,7 @@ export const WatchlistTable = memo(function WatchlistTable({
   className,
 }: WatchlistTableProps) {
   const { selectedSymbols, selectAll, deselectAll, removeSelected, groups } =
-    useSyncWatchlist()
+    useWatchlist()
 
   const [groupFilter, setGroupFilter] = useState<string | null>(null)
   const [manageGroupsOpen, setManageGroupsOpen] = useState(false)
