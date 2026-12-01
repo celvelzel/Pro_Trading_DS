@@ -11,7 +11,13 @@ import pytest
 from sqlalchemy import select, event
 from db.base import Base
 from db.models import FinancialRun, AgentRun
-from agent.shared import *
+from agent.shared import (
+    FinancialConflict,
+    FinancialExecutionProfileError,
+    FinancialMASDispatcher,
+    MarketInvestigationRequest,
+    RunBudget,
+)
 from tests.test_financial_runtime import setup, NOW
 
 
@@ -219,7 +225,11 @@ def test_fresh_process_dispatcher_obeys_persisted_profile(setup, builder):
 import asyncio, json, sys
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from agent.shared import *
+from agent.shared import (
+    FinancialExecutionProfileError,
+    FinancialMASDispatcher,
+    WorkflowRegistry,
+)
 from tests.test_financial_runtime import FakeDriver
 registry = WorkflowRegistry()
 market = FakeDriver('market_investigation')
@@ -235,7 +245,7 @@ print(json.dumps({'error': error, 'calls': sum(len(p.calls) for p in market.prov
     'snapshot': dispatcher.snapshot(sys.argv[2])}))
 '''
     env = os.environ.copy()
-    env['PYTHONPATH'] = os.pathsep.join(str(path) for path in (root, root / 'backend', root / 'lobster_quant'))
+    env['PYTHONPATH'] = os.pathsep.join(str(path) for path in (root, root / 'backend'))
     result = subprocess.run([sys.executable, '-c', script, str(sessions.kw['bind'].url), run.id, json.dumps(builder)],
         cwd=root, env=env, text=True, capture_output=True, timeout=30)
     assert result.returncode == 0, result.stdout + result.stderr

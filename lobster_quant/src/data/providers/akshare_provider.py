@@ -7,7 +7,7 @@ from typing import Optional
 import pandas as pd
 
 from .base import DataProvider, DataProviderFactory
-from ...utils.exceptions import DataFetchError
+from ...utils.exceptions import DataFetchError, DataProviderError
 from ...utils.logging import get_logger
 
 logger = get_logger()
@@ -39,7 +39,7 @@ class AkShareProvider(DataProvider):
         Examples:
             '600519' -> '600519' (sh)
             '000001' -> '000001' (sz)
-            '300308' -> '300308' (sz, 创业�?
+            '300308' -> '300308' (sz, 创业板)
         """
         # Remove any suffixes
         symbol = symbol.upper().replace(".SZ", "").replace(".SH", "")

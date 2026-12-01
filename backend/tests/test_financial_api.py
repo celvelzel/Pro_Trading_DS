@@ -487,7 +487,7 @@ def test_pair_worker_real_fresh_interpreter_registration_restore_and_consumption
     env = os.environ.copy()
     env.pop('REDIS_URL', None)
     env['DATABASE_URL'] = 'sqlite+aiosqlite:///' + (tmp_path / 'fresh.db').as_posix()
-    env['PYTHONPATH'] = os.pathsep.join(str(p) for p in (root, root / 'backend', root / 'lobster_quant'))
+    env['PYTHONPATH'] = os.pathsep.join(str(p) for p in (root, root / 'backend'))
     code = '''
 from db.base import Base
 import db.models
