@@ -1,15 +1,21 @@
 """Pure data loading for workflow-v1 preparation; no runtime or driver execution."""
-from pathlib import Path
 import hashlib
 import json
+from pathlib import Path
 from typing import Literal
-from pydantic import BaseModel, ConfigDict
+
 from agent.shared.contracts import MarketInvestigationRequest, PortfolioReviewRequest
-from agent.tools.market_history import HistorySeries, MarketDependencies, FixtureHistoryBackend
-from agent.tools.market_events import EventRecord, EventDependencies, FixtureEventBackend
-from agent.tools.portfolio_snapshot import SnapshotRecord, SnapshotInput, SnapshotOutput
+from agent.tools.allocation import (
+    AllocationInput,
+    AssetClassification,
+    CandidateInput,
+    SimulationInput,
+)
+from agent.tools.market_events import EventDependencies, EventRecord, FixtureEventBackend
+from agent.tools.market_history import FixtureHistoryBackend, HistorySeries, MarketDependencies
 from agent.tools.portfolio_risk import AssetHistory, RiskInput
-from agent.tools.allocation import AssetClassification, AllocationInput, CandidateInput, SimulationInput
+from agent.tools.portfolio_snapshot import SnapshotInput, SnapshotOutput, SnapshotRecord
+from pydantic import BaseModel, ConfigDict
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -9,12 +9,9 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from datetime import date, datetime, timezone
-from decimal import Decimal, localcontext
 import hashlib
 import json
 import math
-from pathlib import Path
 import platform
 import statistics
 import subprocess
@@ -22,30 +19,42 @@ import sys
 import tempfile
 import time
 import uuid
+from datetime import date, datetime, timezone
+from decimal import Decimal, localcontext
+from pathlib import Path
 
-from sqlalchemy import create_engine, select
-from sqlalchemy.orm import sessionmaker
-
-from db.base import Base
-from db.models import AgentEvent, AgentRun, Conversation, FinancialArtifact
-from db.models.financial_mas import FinancialInvocation, FinancialRelation, FinancialRun
-from db.models.agent import ToolCall, ToolResult
 from agent.financial import build_financial_dispatcher
+from agent.financial_demo import (
+    DEMO_AS_OF,
+    DEMO_SNAPSHOT_ID,
+    demo_classifications,
+    demo_histories,
+    demo_market_dependencies,
+    demo_snapshot_loader,
+)
+from agent.integration import CrossMASRequest, CrossMASRouter
 from agent.llm import ModelResponse
 from agent.market_mas import SyntheticMarketModel
 from agent.market_mas.driver import ROLES as MARKET_ROLES
 from agent.portfolio_mas import PortfolioDependencies, SyntheticPortfolioModel
 from agent.portfolio_mas.driver import PROMPTS as PORTFOLIO_PROMPTS
-from agent.integration import CrossMASRequest, CrossMASRouter
-from agent.shared import ArtifactStore, MarketInvestigationRequest, PortfolioReviewRequest, RunBudget
-from agent.financial_demo import (DEMO_AS_OF, DEMO_SNAPSHOT_ID, demo_classifications,
-    demo_histories, demo_market_dependencies, demo_snapshot_loader)
+from agent.shared import (
+    ArtifactStore,
+    MarketInvestigationRequest,
+    PortfolioReviewRequest,
+    RunBudget,
+)
+from db.base import Base
+from db.models import AgentEvent, AgentRun, Conversation, FinancialArtifact
+from db.models.agent import ToolCall, ToolResult
+from db.models.financial_mas import FinancialInvocation, FinancialRelation, FinancialRun
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import sessionmaker
 
 EVAL_DIR = Path(__file__).resolve().parent
 if str(EVAL_DIR) not in sys.path:
     sys.path.insert(0, str(EVAL_DIR))
-import financial_fixtures as fixtures
-
+import financial_fixtures as fixtures  # noqa: E402 - the fixtures live next to this script
 
 SCHEMA_VERSION = 1
 PROFILE = "w8-fixture-v1"
@@ -255,7 +264,7 @@ def _market_metrics(case, artifact, persisted):
         and fact.get("tool_result_id") in persisted_result_ids for fact in numeric_facts)
 
     source_events = {event.id: event for event in case.events}
-    event_citations = set(ref for ref in citation_ids if ref in source_events)
+    event_citations = {ref for ref in citation_ids if ref in source_events}
     as_of = case.request.as_of
     timing_violations = sum(
         source_events[ref].published_at is None or source_events[ref].available_at is None
@@ -377,7 +386,7 @@ def _risk_metrics(case, artifact):
             "concentration": "concentration",
             "cash_weight": "cash_weight",
         }
-        for actual_name, gold_name in fields.items():
+        for actual_name, _gold_name in fields.items():
             # Report actual-vs-independent calculation; gold is included as an
             # additional fixture check only where a manually reviewed value exists.
             actual_value = observed.get(actual_name)

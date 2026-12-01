@@ -193,7 +193,7 @@ D1 纳入 B08 的独立期权切片。先由量化负责人提供带单位、来
 | 部署依赖修复 | 验收通过 | 9e7aab4 | 镜像缺 `greenlet`（`SQLAlchemy` 未装 `[asyncio]` 扩展），容器内迁移与 API 均无法启动；补扩展后五段迁移、API ready 与一次投递回放在独立 Compose 项目中通过 | CI 安装脚本读同一份 requirements，backend job 同样受益 |
 | ADR-0006 | 已记录 | 5df4dc7 / 文档 | 模块身份唯一化写成长期约束：`lobster_quant.src.*` 为量化包唯一名，backend 内部模块用 `db.*`/`workers.*` 等唯一名 | 复评条件：部署不再把仓库根目录放入 Python path，或量化包改为正式发行 |
 | 量化包重新打包 | 验收通过 | 6c5e156 | wheel 顶层只有 `lobster_quant` 与 dist-info，63 个模块都在 `lobster_quant/src/**` 下；装入独立 venv 后 `import src` 报 `ModuleNotFoundError`，`lobster_quant.src.config.scoring` 可深导入；editable 安装同样只暴露 `lobster_quant` | hatchling 不支持改写路径前缀的软链接，editable 安装改为指向仓库根目录 |
-| Lint 全域归零 | 验收通过 | 本批 | 1277 → 0；五个域的棘轮基线全部记 0，新增告警即失败 | 模型字段的 camelCase 名称属于线上契约，按例外放行 |
+| Lint 全域归零 | 验收通过 | dda35b6 | 1277 → 0；五个域的棘轮基线全部记 0，新增告警即失败 | 模型字段的 camelCase 名称属于线上契约，按例外放行 |
 | B12 收敛复审 | 进行中 | — | 本轮复审对照新旧权威来源与删除清单 | 剩余事项见 D1–D6 与本表下方的任务池 |
 
 每一行保存日期、所有者、状态、基线/交付 SHA、已删实现、测试证据、遗留风险及下个可领事项。状态使用“待领取 / 进行中 / 待决策 / 验收通过 / 已回退”。ADR 记录上下文、选择及替代方案、受影响的调用者和存量数据、迁移/回退、验证证据与重新评估条件。任务池新项需包含最小复现、影响、复杂度来源和完成判据；仅因文件很长或命名不整齐的条目先不排期。
@@ -208,7 +208,7 @@ D1 纳入 B08 的独立期权切片。先由量化负责人提供带单位、来
 | 前端 lint | `npm run lint` | 0 errors、1 warning（TanStack Virtual 既有告警） |
 | 前端类型 | `npx --no-install tsc --noEmit` | 通过 |
 | 架构门禁 | `python -m tools.architecture.check_architecture` | 通过；运行期依赖环 0、跨层例外 0 |
-| Lint 棘轮 | `python tools/ci/check_ruff_baseline.py` | 0 条 / 5 个域，与记录一致 |
+| Lint 棘轮 | `python tools/ci/check_ruff_baseline.py` | 0 条 / 7 个域，与记录一致；`ruff check .` 从仓库根目录同样为 0 |
 | 迁移（SQLite） | `alembic upgrade head` | 五段通过 |
 | 真实服务 | 独立 Compose 项目 `pro_trading_gov` | PostgreSQL 五段迁移通过；API `/api/health/ready` 200；两个 Worker 各可见 6 个任务名；一次投递回放成功 |
 | 打包产物 | `python tools/ci/check_packaged_names.py` | wheel 只发布 `lobster_quant`；模块全部位于 `lobster_quant/src/**`；安装后 `import src` 失败 |

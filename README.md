@@ -1014,7 +1014,7 @@ export function CustomCard({ title, children }: CustomCardProps) {
 #### Python (后端)
 
 - 使用 Black 格式化代码
-- 使用 Ruff 进行代码检查
+- 使用 Ruff 进行代码检查，规则在仓库根目录的 `ruff.toml`，对全库生效
 - 使用 mypy 进行类型检查
 - 遵循 PEP 8 规范
 
@@ -1027,6 +1027,12 @@ ruff check .
 
 # 类型检查
 mypy .
+```
+
+门禁命令（新增任何 lint 问题都会失败）：
+
+```bash
+python tools/ci/check_ruff_baseline.py
 ```
 
 #### TypeScript (前端)

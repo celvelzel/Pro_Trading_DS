@@ -3,6 +3,8 @@
     "backend/agent": 0,
     "backend/api": 0,
     "backend/tests": 0,
+    "eval": 0,
+    "eval/fixtures": 0,
     "lobster_quant/src": 0,
     "lobster_quant/tests": 0
   }

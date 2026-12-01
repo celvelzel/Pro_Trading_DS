@@ -23,8 +23,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BASELINE_FILE = Path(__file__).resolve().parent / "ruff_baseline.json"
-RUFF_CONFIG = "lobster_quant/pyproject.toml"
-RUFF_PATHS = ("lobster_quant", "backend", "tools")
+RUFF_CONFIG = "ruff.toml"
+RUFF_PATHS = ("lobster_quant", "backend", "tools", "eval")
 
 #: The roots every reported file belongs to. A file outside them is not
 #: counted, because ruff is not asked to look at it either.

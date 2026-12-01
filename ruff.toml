@@ -1,0 +1,31 @@
+# The lint rules of the whole repository.
+#
+# The rules live here rather than in a manifest of one of the projects, because
+# they hold the backend, the quant package and the tools together. The file is
+# at the root so that every project below it is measured by the same rules.
+
+line-length = 100
+target-version = "py310"
+
+[lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # Pyflakes
+    "I",   # isort
+    "N",   # pep8-naming
+    "W",   # pycodestyle warnings
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "SIM", # flake8-simplify
+]
+ignore = [
+    "E501",  # Line too long (handled by black)
+]
+
+[lint.per-file-ignores]
+"__init__.py" = ["F401"]  # Unused imports in __init__ files
+# The camelCase names of the model fields are the wire format that the browser
+# and the stored files read, so the naming rule does not apply to them.
+"**/backend/api/models/*.py" = ["N815"]
+"**/lobster_quant/src/data/models.py" = ["N815"]
