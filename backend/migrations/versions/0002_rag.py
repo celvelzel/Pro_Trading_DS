@@ -7,7 +7,6 @@ Revises: 0001_agent_platform
 from __future__ import annotations
 
 from alembic import op
-
 from db.models.rag import CitationSnapshot, Document, DocumentChunk, DocumentVersion, IngestionJob
 
 revision = "0002_rag"

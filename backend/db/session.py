@@ -7,15 +7,13 @@ startup; migrations are the only schema authority.
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator, Iterator
 from functools import lru_cache
-from pathlib import Path
-from typing import AsyncIterator, Iterator
 
+from deployment import agent_data_dir, database_url
 from sqlalchemy import create_engine
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import Session, sessionmaker
-
-from deployment import agent_data_dir, database_url
 
 
 class DatabaseConfigurationError(RuntimeError):

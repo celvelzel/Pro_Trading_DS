@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import hashlib
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
-from sqlalchemy import select
-
-from deployment import document_storage_dir
 from db.models.rag import Document, DocumentChunk, DocumentVersion, IngestionJob
+from deployment import document_storage_dir
+from sqlalchemy import select
 
 from .chunking import chunk_sections
 from .embeddings import EmbeddingProvider, get_embedding_provider, validate_embeddings

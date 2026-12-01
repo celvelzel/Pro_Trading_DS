@@ -7,7 +7,6 @@ import math
 from typing import Protocol
 
 import httpx
-
 from deployment import (
     ai_api_key,
     ai_base_url,

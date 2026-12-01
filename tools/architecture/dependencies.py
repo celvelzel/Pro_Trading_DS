@@ -13,8 +13,9 @@ package that a fresh environment is missing.
 from __future__ import annotations
 
 import re
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 QUANT_PYPROJECT = Path("lobster_quant") / "pyproject.toml"
 BACKEND_REQUIREMENTS = Path("backend") / "requirements.txt"

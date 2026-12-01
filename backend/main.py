@@ -3,21 +3,38 @@ Lobster Quant - FastAPI Backend
 REST API for the quantitative trading analysis platform.
 """
 
+import logging
+from contextlib import asynccontextmanager
+from time import monotonic
+
+from api.error_handler import build_error_response
+from api.routes import (
+    agent,
+    alerts,
+    backtest,
+    cache,
+    documents,
+    financial,
+    health,
+    help,
+    portfolio,
+    scanner,
+    settings,
+    signals_stats,
+    simulation,
+    stocks,
+    strategy,
+    strategy_history,
+    watchlist,
+)
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
-from contextlib import asynccontextmanager
-import logging
-import sys
-import os
-from time import monotonic
-from starlette.exceptions import HTTPException
-
-from api.error_handler import build_error_response
 from observability.logging import request_context, request_scope
 from observability.metrics import metrics, observe_request
+from starlette.exceptions import HTTPException
 
 logger = logging.getLogger("lobster_quant")
 
@@ -142,7 +159,7 @@ async def validation_exception_handler(
     # Flatten the first error message for the user
     messages = []
     for err in errors:
-        loc = " → ".join(str(l) for l in err.get("loc", []))
+        loc = " → ".join(str(part) for part in err.get("loc", []))
         messages.append(f"{loc}: {err.get('msg', 'Invalid')}")
     detail_msg = "; ".join(messages)
 
@@ -225,9 +242,7 @@ async def websocket_alerts(ws: WebSocket):
         await unregister_ws_client(ws)
 
 
-# Import and include routers
-from api.routes import stocks, scanner, backtest, settings, strategy, strategy_history, simulation, health, help, watchlist, alerts, cache, portfolio, signals_stats, agent, documents, financial
-
+# Include the routers on the application.
 app.include_router(stocks.router, prefix="/api/stocks", tags=["stocks"])
 app.include_router(scanner.router, prefix="/api/scanner", tags=["scanner"])
 app.include_router(backtest.router, prefix="/api/backtest", tags=["backtest"])

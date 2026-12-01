@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-
 DocumentStatus = Literal["uploaded", "parsing", "chunking", "embedding", "ready", "failed", "deleted"]
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PAGES = 200

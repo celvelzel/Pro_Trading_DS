@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import asyncio
 
-from celery import shared_task
-
 from db.session import sync_session_factory
 from workers.celery_app import celery_app
 

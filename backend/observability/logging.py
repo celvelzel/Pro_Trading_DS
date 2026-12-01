@@ -10,9 +10,8 @@ import contextvars
 import json
 import logging
 import uuid
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Iterator
-
 
 _request_id: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="")
 

@@ -5,11 +5,10 @@ from __future__ import annotations
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import engine_from_config, pool
-
 from db.base import Base
-from db.models import agent, jobs, financial_mas  # noqa: F401 - register model metadata
+from db.models import agent, financial_mas, jobs  # noqa: F401 - register model metadata
 from db.session import get_database_url
+from sqlalchemy import engine_from_config, pool
 
 config = context.config
 if config.config_file_name is not None:

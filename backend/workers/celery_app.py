@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 from celery import Celery
-from kombu import Queue
-
 from deployment import (
     agent_task_hard_timeout,
     agent_task_soft_timeout,
     celery_broker_url,
 )
-
+from kombu import Queue
 
 REDIS_URL = celery_broker_url()
 

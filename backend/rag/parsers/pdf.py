@@ -6,7 +6,7 @@ from io import BytesIO
 
 from pypdf import PdfReader
 
-from ..schemas import DocumentValidationError, ParsedSection, MAX_PAGES, text_quality
+from ..schemas import MAX_PAGES, DocumentValidationError, ParsedSection, text_quality
 
 
 def parse_pdf(content: bytes) -> list[ParsedSection]:

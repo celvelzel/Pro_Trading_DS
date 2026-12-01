@@ -7,11 +7,10 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
+from db.models.jobs import BacktestRun, Job
+from deployment import app_commit
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
-from deployment import app_commit
-from db.models.jobs import BacktestRun, Job
 
 
 @dataclass(frozen=True)

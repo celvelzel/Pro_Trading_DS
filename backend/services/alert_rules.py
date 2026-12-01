@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from deployment import alert_data_dir_override
+
 from lobster_quant.src.storage.alert_store import AlertStore
 
 logger = logging.getLogger("lobster_quant.alert_rules")

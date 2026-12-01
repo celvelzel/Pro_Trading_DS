@@ -1,8 +1,11 @@
 """Additive financial runtime persistence; legacy runs remain untouched."""
 from __future__ import annotations
+
 from datetime import datetime
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
+
 from ..base import Base
 from .agent import JsonType, new_id
 

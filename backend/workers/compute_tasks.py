@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import select
-
 from db.models.jobs import BacktestRun, Job
 from db.session import sync_session_factory
+from sqlalchemy import select
 from workers.celery_app import celery_app
 
 

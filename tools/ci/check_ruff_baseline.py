@@ -1,10 +1,13 @@
 """
-Keep the Python lint findings from growing.
+Keep the Python lint findings from growing, one domain at a time.
 
 The repository has a long history of lint findings, so the check does not
-demand a clean run today. It records how many findings exist and fails when
-there are more, which means a new finding has to be paid for by fixing an
-old one or by raising the recorded number on purpose.
+demand a clean run today. It records how many findings every domain has and
+fails when a domain has more than it had, which means a new finding has to
+be paid for by fixing an old one or by raising the recorded number on
+purpose. A domain that is fixed has to have its recorded number lowered, so
+the recorded numbers describe the state of the code rather than a number
+that was written once and never checked again.
 
 Run it from the repository root::
 
@@ -23,9 +26,27 @@ BASELINE_FILE = Path(__file__).resolve().parent / "ruff_baseline.json"
 RUFF_CONFIG = "lobster_quant/pyproject.toml"
 RUFF_PATHS = ("lobster_quant", "backend", "tools")
 
+#: The roots every reported file belongs to. A file outside them is not
+#: counted, because ruff is not asked to look at it either.
+COUNTED_ROOTS = RUFF_PATHS
 
-def finding_count() -> int:
-    """Return how many findings ruff reports for the repository."""
+
+def domain_of(path: Path) -> str:
+    """Return the domain a file belongs to.
+
+    A domain is the directory a file lives in, one level below the root, so
+    ``backend/db/session.py`` belongs to ``backend/db`` and
+    ``backend/main.py`` is its own domain.
+    """
+
+    parts = path.relative_to(REPO_ROOT).parts
+    if len(parts) > 2:
+        return "/".join(parts[:2])
+    return "/".join(parts)
+
+
+def findings_by_domain() -> dict[str, int]:
+    """Return how many findings ruff reports for every domain."""
 
     result = subprocess.run(
         [
@@ -45,31 +66,51 @@ def finding_count() -> int:
     )
     if not result.stdout.strip():
         raise SystemExit(f"ruff produced no report:\n{result.stderr}")
-    return len(json.loads(result.stdout))
+
+    counts: dict[str, int] = {}
+    for finding in json.loads(result.stdout):
+        path = Path(finding["filename"]).resolve()
+        try:
+            domain = domain_of(path)
+        except ValueError:
+            continue
+        if path.relative_to(REPO_ROOT).parts[0] not in COUNTED_ROOTS:
+            continue
+        counts[domain] = counts.get(domain, 0) + 1
+    return counts
 
 
 def main() -> int:
     baseline = json.loads(BASELINE_FILE.read_text(encoding="utf-8"))
-    recorded = baseline["findings"]
-    current = finding_count()
+    recorded = baseline["domains"]
+    current = findings_by_domain()
 
-    if current > recorded:
+    problems = []
+    for domain in sorted(set(recorded) | set(current)):
+        expected = recorded.get(domain, 0)
+        found = current.get(domain, 0)
+        if found > expected:
+            problems.append(
+                f"{domain}: ruff reports {found} findings, {found - expected} more "
+                f"than the recorded {expected}"
+            )
+        elif found < expected:
+            problems.append(
+                f"{domain}: ruff reports {found} findings, {expected - found} fewer "
+                f"than the recorded {expected}"
+            )
+
+    if problems:
+        print("\n".join(problems))
         print(
-            f"ruff reports {current} findings, {current - recorded} more than the "
-            f"recorded baseline of {recorded}."
+            "\nFix the new findings, or record the new numbers in",
+            BASELINE_FILE,
+            "to keep the gate tight.",
         )
-        print("Fix the new findings, or record the new number in", BASELINE_FILE)
         return 1
 
-    if current < recorded:
-        print(
-            f"ruff reports {current} findings, {recorded - current} fewer than the "
-            f"recorded baseline of {recorded}."
-        )
-        print("Lower the number in", BASELINE_FILE, "to keep the gate tight.")
-        return 1
-
-    print(f"ruff reports {current} findings, which is the recorded baseline.")
+    total = sum(current.values())
+    print(f"ruff reports {total} findings in {len(current)} domains, which is the recorded baseline.")
     return 0
 
 

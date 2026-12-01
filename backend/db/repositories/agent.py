@@ -5,10 +5,9 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from db.models.agent import AgentEvent, AgentRun, Conversation, Message
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-
-from db.models.agent import AgentEvent, AgentRun, Conversation, Message
 
 
 def append_event(

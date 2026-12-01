@@ -14,8 +14,9 @@ from __future__ import annotations
 
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 QUANT_PYPROJECT = REPO_ROOT / "lobster_quant" / "pyproject.toml"

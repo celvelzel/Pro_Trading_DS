@@ -5,16 +5,15 @@ and pushes triggered alerts to connected WebSocket clients.
 
 import asyncio
 import logging
-from typing import Any, Set
-
-from starlette.websockets import WebSocket
+from typing import Any
 
 from services.alert_rules import evaluate_rule, get_alert_store
+from starlette.websockets import WebSocket
 
 logger = logging.getLogger("lobster_quant.alert_monitor")
 
 # Connected WebSocket clients
-_ws_clients: Set[WebSocket] = set()
+_ws_clients: set[WebSocket] = set()
 
 # Background task handle
 _monitor_task: asyncio.Task | None = None

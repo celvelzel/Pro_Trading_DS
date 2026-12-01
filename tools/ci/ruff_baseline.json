@@ -1,3 +1,9 @@
 {
-  "findings": 1326
+  "domains": {
+    "backend/agent": 122,
+    "backend/api": 432,
+    "backend/tests": 487,
+    "lobster_quant/src": 216,
+    "lobster_quant/tests": 20
+  }
 }

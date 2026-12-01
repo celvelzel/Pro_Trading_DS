@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import math
-from typing import Callable
-
-from sqlalchemy import select
+from collections.abc import Callable
 
 from db.models.rag import Document, DocumentChunk, DocumentVersion
+from sqlalchemy import select
 
 from .embeddings import EmbeddingProvider, validate_embeddings
 

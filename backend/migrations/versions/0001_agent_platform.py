@@ -7,7 +7,6 @@ Revises:
 from __future__ import annotations
 
 from alembic import op
-
 from db.base import Base
 from db.models import agent, jobs  # noqa: F401 - register all tables
 
