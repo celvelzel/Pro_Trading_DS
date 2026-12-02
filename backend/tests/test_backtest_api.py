@@ -10,10 +10,10 @@ from main import app
 
 client = TestClient(app)
 
-# Patch targets — routes use local imports from these modules
+# Patch the names used by the routes and their dependency providers.
 STRATEGY_MANAGER_PATCH = "lobster_quant.src.core.strategy_manager.StrategyManager"
-DATA_ENGINE_PATCH = "lobster_quant.src.core.data_engine.get_data_engine"
-INDICATOR_ENGINE_PATCH = "lobster_quant.src.core.indicator_engine.get_indicator_engine"
+DATA_ENGINE_PATCH = "api.deps.get_data_engine"
+INDICATOR_ENGINE_PATCH = "api.deps.get_indicator_engine"
 BACKTEST_ENGINE_PATCH = "lobster_quant.src.analysis.backtest.engine.BacktestEngine"
 PORTFOLIO_BACKTEST_PATCH = "lobster_quant.src.analysis.backtest.portfolio.PortfolioBacktest"
 BACKTEST_STORE_PATCH = "lobster_quant.src.storage.backtest_store.BacktestStore"

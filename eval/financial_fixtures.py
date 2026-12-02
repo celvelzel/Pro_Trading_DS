@@ -66,7 +66,9 @@ class PortfolioCase(FixtureCase):
 def verify_manifest(root: Path = ROOT) -> dict:
     manifest = json.loads((root/'eval/fixtures/workflow_v1/manifest.json').read_text(encoding='utf-8'))
     for path, expected in (manifest['source_hashes'] | manifest['data_hashes']).items():
-        if hashlib.sha256((root/path).read_bytes()).hexdigest() != expected:
+        # The v1 manifest was generated with CRLF, which Git may check out as LF.
+        contents = (root / path).read_bytes().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+        if hashlib.sha256(contents).hexdigest() != expected:
             raise ValueError('Fixture hash mismatch: '+path)
     return manifest
 

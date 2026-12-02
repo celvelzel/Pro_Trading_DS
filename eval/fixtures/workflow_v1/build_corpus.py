@@ -12,14 +12,20 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
 def digest(value):
     return hashlib.sha256(canonical(value).encode()).hexdigest()
+
+def fixture_hash(path):
+    # Keep the v1 CRLF digests identical across Git checkout settings.
+    contents = path.read_bytes().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+    return hashlib.sha256(contents).hexdigest()
+
 def write(path, value):
-    path.write_text(json.dumps(value, indent=2, ensure_ascii=False)+'\n', encoding='utf-8')
+    path.write_text(json.dumps(value, indent=2, ensure_ascii=False)+'\n', encoding='utf-8', newline='\n')
 mp=ROOT/'eval/fixtures/market/packs.json'
 pp=ROOT/'eval/fixtures/portfolio/scenarios.json'
-m=json.loads(mp.read_text())
-p=json.loads(pp.read_text())
+m=json.loads(mp.read_text(encoding='utf-8'))
+p=json.loads(pp.read_text(encoding='utf-8'))
 scenarios=p['scenarios']
-source_hashes={str(x.relative_to(ROOT)).replace('\\','/'):hashlib.sha256(x.read_bytes()).hexdigest() for x in (mp,pp)}
+source_hashes={x.relative_to(ROOT).as_posix(): fixture_hash(x) for x in (mp,pp)}
 series=copy.deepcopy(m['series'])
 spy=copy.deepcopy(series[0])
 spy.update(symbol='SPY', provider='synthetic-workflow-v1', source_locator='fixture://market/workflow-v1/history/SPY')
@@ -98,5 +104,5 @@ for n in range(1,31):
 for row in market+portfolio:
     row['adapter_sha256']=digest({k:v for k,v in row.items() if k not in ('gold','conformance')})
 for filename,rows in [('market_cases.jsonl',market),('portfolio_cases.jsonl',portfolio)]:
-    (ROOT/'eval'/filename).write_text(''.join(canonical(r)+'\n' for r in rows),encoding='utf-8')
-write(OUT/'manifest.json',{'schema_version': 1,'corpus_version': 'workflow-v1','scope': 'fixture preparation only; W6/W7/W8 gates unreleased','source_hashes': source_hashes,'data_hashes': {f:hashlib.sha256((ROOT/f).read_bytes()).hexdigest() for f in ['eval/market_cases.jsonl','eval/portfolio_cases.jsonl','eval/fixtures/workflow_v1/market_history.json']},'counts': {'market': 12,'portfolio': 30},'budget': {'max_model_calls': 16,'max_tool_calls': 20,'max_rounds': 3,'max_active_seconds': 120},'actual_tokens': None,'token_status': 'unknown','gold_provenance': 'reviewed w8-evaluation-preparation.md manual equations, never model outputs','float_absolute_tolerance': 1e-12,'decimal_absolute_tolerance': '1e-20'})
+    (ROOT/'eval'/filename).write_text(''.join(canonical(r)+'\n' for r in rows),encoding='utf-8',newline='\n')
+write(OUT/'manifest.json',{'schema_version': 1,'corpus_version': 'workflow-v1','scope': 'fixture preparation only; W6/W7/W8 gates unreleased','source_hashes': source_hashes,'data_hashes': {f:fixture_hash(ROOT/f) for f in ['eval/market_cases.jsonl','eval/portfolio_cases.jsonl','eval/fixtures/workflow_v1/market_history.json']},'counts': {'market': 12,'portfolio': 30},'budget': {'max_model_calls': 16,'max_tool_calls': 20,'max_rounds': 3,'max_active_seconds': 120},'actual_tokens': None,'token_status': 'unknown','gold_provenance': 'reviewed w8-evaluation-preparation.md manual equations, never model outputs','float_absolute_tolerance': 1e-12,'decimal_absolute_tolerance': '1e-20'})

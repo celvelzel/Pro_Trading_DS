@@ -1,15 +1,14 @@
 """The typed financial API is additive to the existing General agent router."""
 
-from fastapi.routing import APIRoute
 from main import app
 
 
 def test_financial_routes_are_registered_without_replacing_general_routes():
+    paths = app.openapi()["paths"]
     operations = {
-        (route.path, method)
-        for route in app.routes
-        if isinstance(route, APIRoute)
-        for method in route.methods
+        (path, method.upper())
+        for path, methods in paths.items()
+        for method in methods
     }
 
     assert {

@@ -25,6 +25,25 @@ def test_manifest_counts_sources_and_identity():
     assert manifest['actual_tokens'] is None
     assert all(not c.conformance['actual_workflow_executed'] for c in M+P)
 
+@pytest.mark.parametrize('line_ending', [b'\n', b'\r\n'], ids=['LF', 'CRLF'])
+def test_manifest_accepts_both_checkout_line_endings(tmp_path, line_ending):
+    fixture_path = Path('fixture.jsonl')
+    fixture = tmp_path / fixture_path
+    fixture.write_bytes(line_ending.join([b'{}', b'[]', b'']))
+    manifest = {
+        'source_hashes': {fixture_path.as_posix(): hashlib.sha256(b'{}\r\n[]\r\n').hexdigest()},
+        'data_hashes': {},
+    }
+    manifest_path = tmp_path / 'eval/fixtures/workflow_v1/manifest.json'
+    manifest_path.parent.mkdir(parents=True)
+    manifest_path.write_text(json.dumps(manifest), encoding='utf-8')
+
+    assert f.verify_manifest(tmp_path) == manifest
+
+    fixture.write_bytes(line_ending.join([b'{}', b'[1]', b'']))
+    with pytest.raises(ValueError, match='Fixture hash mismatch'):
+        f.verify_manifest(tmp_path)
+
 @pytest.mark.parametrize('case',M,ids=lambda c:c.case_id)
 def test_market_time_and_numeric_gold(case):
     hd,ed=f.market_dependencies(case)
