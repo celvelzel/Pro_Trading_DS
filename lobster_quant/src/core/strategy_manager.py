@@ -3,6 +3,7 @@ Strategy Manager - Business logic for strategy CRUD operations.
 """
 
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from ..data.models import Strategy, StrategyParams
@@ -12,8 +13,8 @@ from ..storage.strategy_store import StrategyStore
 class StrategyManager:
     """Manages strategies - CRUD operations and preset loading."""
 
-    def __init__(self, data_dir: str = "data"):
-        self.store = StrategyStore(data_dir)
+    def __init__(self, data_dir: str | Path = "data", *, custom_dir: Path | None = None):
+        self.store = StrategyStore(data_dir, custom_dir=custom_dir)
 
     def list_strategies(self) -> list[Strategy]:
         """List all strategies (presets + custom)."""

@@ -4,6 +4,7 @@ Simulates daily trading based on strategy signals.
 """
 
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from ..data.models import (
@@ -27,12 +28,12 @@ MAX_SCAN_WORKERS = 4
 class TradeSimulator:
     """Simulates daily trading based on strategy signals."""
 
-    def __init__(self, data_dir: str = "data"):
+    def __init__(self, data_dir: str | Path = "data", *, strategy_custom_dir: Path | None = None):
         self.data_engine = get_data_engine()
         self.indicator_engine = get_indicator_engine()
         self.signal_engine = get_signal_engine()
         self.store = SimulationStore(data_dir)
-        self.strategy_manager = StrategyManager(data_dir)
+        self.strategy_manager = StrategyManager(data_dir, custom_dir=strategy_custom_dir)
 
     def scan_stocks(self, strategy: Strategy, stock_list: list[str]) -> list[dict[str, Any]]:
         """Scan stocks and return those meeting strategy criteria.

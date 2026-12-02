@@ -15,7 +15,7 @@ COPY lobster_quant /app/lobster_quant
 COPY alembic.ini /app/alembic.ini
 
 RUN useradd --create-home --uid 10001 app \
-    && mkdir -p /app/data/documents \
+    && mkdir -p /app/data/documents /app/strategy-custom \
     && chown -R app:app /app
 USER app
 WORKDIR /app/backend

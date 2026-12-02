@@ -6,6 +6,7 @@ for a specific strategy.
 
 import os
 
+from deployment import strategy_custom_dir
 from fastapi import APIRouter, HTTPException, Query
 from services.alert_rules import get_alert_store
 
@@ -115,7 +116,7 @@ async def get_strategy_signals(strategy_id: str):
         # Verify strategy exists
         from lobster_quant.src.core.strategy_manager import StrategyManager
 
-        manager = StrategyManager(data_dir=DATA_DIR)
+        manager = StrategyManager(data_dir=DATA_DIR, custom_dir=strategy_custom_dir())
         strategy = manager.get_strategy(strategy_id)
         if strategy is None:
             raise HTTPException(status_code=404, detail=f"Strategy {strategy_id} not found")

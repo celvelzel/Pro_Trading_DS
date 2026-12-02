@@ -26,6 +26,7 @@ DECLARED_VARIABLES: dict[str, str] = {
     "AGENT_DATA_DIR": "Directory that holds the local SQLite database.",
     "AGENT_TASK_SOFT_TIMEOUT": "Soft time limit of a worker task, in seconds.",
     "AGENT_TASK_HARD_TIMEOUT": "Hard time limit of a worker task, in seconds.",
+    "STRATEGY_CUSTOM_DIR": "Absolute directory for self-authored strategies after migration.",
     "ALERT_DATA_DIR": "Directory that holds the alert rules and their history.",
     "DOCUMENT_STORAGE_DIR": "Directory that holds the uploaded documents.",
     "FINANCIAL_CONFIG_PATH": "File with the financial model configuration.",
@@ -185,3 +186,14 @@ def financial_classifications_file() -> Path:
             str(REPOSITORY_ROOT / "financial-classifications.json"),
         )
     )
+
+
+def strategy_custom_dir() -> Path | None:
+    """Enable the migrated custom strategy store only when explicitly configured."""
+    value = os.getenv("STRATEGY_CUSTOM_DIR", "").strip()
+    if not value:
+        return None
+    path = Path(value)
+    if not path.is_absolute() or not path.is_dir():
+        raise ValueError("STRATEGY_CUSTOM_DIR must be an existing absolute directory")
+    return path.resolve()

@@ -7,21 +7,23 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from .json_io import write_json
+
 
 class StrategyStore:
     """Manages strategy persistence to JSON files."""
 
-    def __init__(self, data_dir: str = "data"):
+    def __init__(self, data_dir: str | Path = "data", *, custom_dir: Path | None = None):
         self.data_dir = Path(data_dir)
         self.strategies_dir = self.data_dir / "strategies"
         self.presets_dir = self.strategies_dir / "presets"
         self.custom_dir = self.strategies_dir / "custom"
-        self._ensure_dirs()
-
-    def _ensure_dirs(self) -> None:
-        """Create directories if they don't exist."""
-        self.presets_dir.mkdir(parents=True, exist_ok=True)
-        self.custom_dir.mkdir(parents=True, exist_ok=True)
+        if custom_dir is None:
+            self.presets_dir.mkdir(parents=True, exist_ok=True)
+            self.custom_dir.mkdir(parents=True, exist_ok=True)
+        else:
+            self.presets_dir = Path(__file__).resolve().parents[1] / "config" / "presets"
+            self.custom_dir = custom_dir
 
     def _get_strategy_class(self):
         """Lazy import to avoid triggering broken data/__init__.py."""
@@ -75,15 +77,12 @@ class StrategyStore:
         if strategy.isPreset:
             raise ValueError("Cannot save preset strategies. Presets are read-only.")
 
-        self._ensure_dirs()
         file_path = self.custom_dir / f"{strategy.id}.json"
 
         # Update timestamp
         strategy.updatedAt = datetime.now()
 
-        # Save to file
-        with open(file_path, "w", encoding="utf-8") as f:
-            json.dump(strategy.model_dump(), f, indent=2, default=str)
+        write_json(file_path, strategy.model_dump())
 
     def delete_strategy(self, strategy_id: str) -> bool:
         """Delete a custom strategy (presets cannot be deleted)."""

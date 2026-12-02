@@ -990,7 +990,7 @@ class TestInit:
             mock_indicator.assert_called_once()
             mock_signal_engine.assert_called_once()
             mock_store_cls.assert_called_once_with(str(tmp_path))
-            mock_manager_cls.assert_called_once_with(str(tmp_path))
+            mock_manager_cls.assert_called_once_with(str(tmp_path), custom_dir=None)
 
             assert sim.data_engine is not None
             assert sim.indicator_engine is not None

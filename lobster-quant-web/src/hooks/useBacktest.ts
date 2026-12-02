@@ -169,23 +169,15 @@ export function useRunBacktest() {
 
   return useMutation<BacktestPageResult, Error, BacktestPageParams>({
     mutationFn: async (params) => {
+      const queryParams = new URLSearchParams({ strategy_id: params.strategyId })
+      if (params.startDate) queryParams.set('start_date', params.startDate)
+      if (params.endDate) queryParams.set('end_date', params.endDate)
       if (params.mode === 'single') {
-        const queryParams = new URLSearchParams({
-          strategy_id: params.strategyId,
-          symbol: params.symbol || '',
-        })
-        if (params.startDate) queryParams.append('start_date', params.startDate)
-        if (params.endDate) queryParams.append('end_date', params.endDate)
-
+        queryParams.set('symbol', params.symbol || '')
         return api.post(`/api/backtest/backtest/strategy?${queryParams}`, {})
-      } else {
-        return api.post('/api/backtest/backtest/portfolio', {
-          symbols: params.symbols,
-          strategy_id: params.strategyId,
-          start_date: params.startDate,
-          end_date: params.endDate,
-        })
       }
+      for (const symbol of params.symbols ?? []) queryParams.append('symbols', symbol)
+      return api.post(`/api/backtest/backtest/portfolio?${queryParams}`, {})
     },
     onSuccess: (data, params) => {
       // Store result in query cache for potential reuse

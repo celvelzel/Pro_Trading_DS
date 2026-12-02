@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useStrategyStore } from '@/stores/strategyStore';
 import { StrategySelector } from '@/components/strategy';
 import { TradeList } from '@/components/simulation/TradeList';
 import { TradeJournal } from '@/components/simulation/TradeJournal';
@@ -28,7 +27,6 @@ import {
 import { showToastError } from '@/hooks/useApiQuery';
 
 export default function SimulationPage() {
-  const { fetchStrategies } = useStrategyStore();
   const [selectedStrategyId, setSelectedStrategyId] = useState('');
   const [market, setMarket] = useState('US');
 
@@ -59,9 +57,6 @@ export default function SimulationPage() {
   const isRunning = runSimulationMutation.isPending || runAllSimulationsMutation.isPending;
   const error = tradesError || performanceError;
 
-  useEffect(() => {
-    fetchStrategies();
-  }, [fetchStrategies]);
 
   // Show toast on mutation errors
   useEffect(() => {

@@ -56,10 +56,12 @@ services:
       FINANCIAL_AI_API_KEY: ${FINANCIAL_AI_API_KEY:-}
       DOCUMENT_STORAGE_DIR: /app/data/documents
       ALERT_DATA_DIR: /app/lobster_quant/data
+      STRATEGY_CUSTOM_DIR: ${STRATEGY_CUSTOM_DIR:-}
       FINANCIAL_PORTFOLIO_DIR: /app/backend/data/portfolio
       APP_COMMIT: ${APP_COMMIT:-local}
     volumes:
       - document_files:/app/data/documents
+      - strategy_custom:/app/strategy-custom
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -139,3 +141,4 @@ volumes:
   pg_data:
   redis_data:
   document_files:
+  strategy_custom:

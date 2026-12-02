@@ -9,6 +9,7 @@ from api.models.simulation import (
     SimulationRequest,
     SimulationResultResponse,
 )
+from deployment import strategy_custom_dir
 from fastapi import APIRouter, HTTPException
 
 router = APIRouter()
@@ -20,10 +21,10 @@ async def run_simulation(request: SimulationRequest):
     try:
         from lobster_quant.src.core.scheduler import SimulationScheduler
 
-        scheduler = SimulationScheduler()
+        scheduler = SimulationScheduler(strategy_custom_dir=strategy_custom_dir())
         result = scheduler.run_strategy(request.strategyId, request.market)
 
-        if "error" in result:
+        if result.get("error"):
             raise HTTPException(status_code=400, detail=result["error"])
 
         return SimulationResultResponse(
@@ -47,7 +48,7 @@ async def run_all_simulations(request: RunAllSimulationRequest):
     try:
         from lobster_quant.src.core.scheduler import SimulationScheduler
 
-        scheduler = SimulationScheduler()
+        scheduler = SimulationScheduler(strategy_custom_dir=strategy_custom_dir())
         result = scheduler.run_daily(request.market)
 
         if "error" in result:
@@ -198,7 +199,7 @@ async def add_from_alert(request: AddFromAlertRequest):
         from lobster_quant.src.storage.simulation_store import SimulationStore
 
         # Get the first available strategy
-        manager = StrategyManager()
+        manager = StrategyManager(custom_dir=strategy_custom_dir())
         strategies = manager.list_strategies()
         if not strategies:
             raise HTTPException(status_code=400, detail="No strategies available")

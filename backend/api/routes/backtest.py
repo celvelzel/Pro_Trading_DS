@@ -12,6 +12,7 @@ from api.models.backtest import (
     EquityPoint,
     WalkForwardRequest,
 )
+from deployment import strategy_custom_dir
 from fastapi import APIRouter, HTTPException, Query
 
 router = APIRouter()
@@ -134,7 +135,7 @@ async def run_strategy_backtest(
         from lobster_quant.src.core.strategy_manager import StrategyManager
 
         # Get strategy
-        manager = StrategyManager()
+        manager = StrategyManager(custom_dir=strategy_custom_dir())
         strategy = manager.get_strategy(strategy_id)
         if strategy is None:
             raise HTTPException(status_code=404, detail=f"Strategy {strategy_id} not found")
@@ -206,7 +207,7 @@ async def run_portfolio_backtest(
         from lobster_quant.src.core.strategy_manager import StrategyManager
 
         # Get strategy
-        manager = StrategyManager()
+        manager = StrategyManager(custom_dir=strategy_custom_dir())
         strategy = manager.get_strategy(strategy_id)
         if strategy is None:
             raise HTTPException(status_code=404, detail=f"Strategy {strategy_id} not found")

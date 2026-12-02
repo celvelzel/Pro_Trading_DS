@@ -3,6 +3,7 @@ Simulation Scheduler - Manages daily simulation execution.
 """
 
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from ..utils.logging import get_logger
@@ -60,9 +61,9 @@ class SimulationScheduler:
         "002415",
     ]
 
-    def __init__(self, data_dir: str = "data"):
-        self.simulator = TradeSimulator(data_dir)
-        self.strategy_manager = StrategyManager(data_dir)
+    def __init__(self, data_dir: str | Path = "data", *, strategy_custom_dir: Path | None = None):
+        self.simulator = TradeSimulator(data_dir, strategy_custom_dir=strategy_custom_dir)
+        self.strategy_manager = StrategyManager(data_dir, custom_dir=strategy_custom_dir)
         self._running = False
 
     _MARKET_STOCK_LISTS: dict[str, list[str]] = {
