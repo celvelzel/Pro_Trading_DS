@@ -26,7 +26,7 @@
 - [项目架构](#项目架构)
 - [核心模块](#核心模块)
 - [API文档](#api文档)
-- [Agent Copilot](#agent-copilot)
+- [已知限制](#已知限制)
 - [双金融研究 MAS](#双金融研究-mas)
 - [前端界面](#前端界面)
 - [配置说明](#配置说明)
@@ -44,22 +44,23 @@
 - **A股**: 通过 akshare 获取A股数据
 
 ### 技术分析引擎
-- **移动平均线**: MA5/10/20/60/120/200
-- **动量指标**: RSI、ROC、Stochastic
-- **趋势指标**: MACD、ADX、线性回归斜率
-- **波动率指标**: ATR、Bollinger Bands
-- **成交量指标**: OBV、成交量比率
+- **移动平均线**: SMA/EMA、MA 多头排列，`compute_all` 额外输出 MA20/MA50/MA200
+- **动量指标**: RSI、ROC、动量评分
+- **趋势指标**: MACD、线性回归斜率
+- **波动率指标**: ATR、Bollinger Bands、跳空
+- **成交量指标**: OBV、成交量比率、成交量趋势
 
 ### 智能信号系统
 - **多因子评分**: 基于趋势(40%)、动量(20%)、成交量(15%)、形态(25%)的综合评分
-- **信号分类**: 强烈推荐、推荐、持有、观望、卖出
+- **信号分类**: 强烈推荐（评分 ≥70 且上涨概率 ≥60）、推荐（评分 ≥50 且概率 ≥50）、持有（评分 ≥30）、观望
 - **风险过滤**: OFF过滤器用于识别异常市场状态
 
 ### 策略回测
 - **历史回测**: 支持自定义回测周期
 - **滑点模拟**: 真实的交易成本模拟
-- **绩效指标**: Sharpe比率、Sortino比率、最大回撤、胜率、盈亏比
+- **绩效指标**: 总/年化收益、波动率、Sharpe比率、最大回撤、胜率、盈亏比、交易次数、平均持仓天数及月度/年度收益
 - **权益曲线**: 可视化回测结果
+- **滚动窗口回测**: walk-forward 分析，额外提供 Sortino 比率
 
 ### 策略管理系统
 - **多策略支持**: 创建、编辑、删除自定义策略
@@ -82,6 +83,16 @@
 - **批量扫描**: 支持同时扫描多只股票
 - **评分筛选**: 按最低评分过滤
 - **市场分类**: 美股、港股、A股独立扫描
+
+### 自选股与提醒
+- **自选股管理**: 分组、标签和批量添加，供仪表盘与自选股页复用
+- **提醒规则**: 价格、评分和信号条件规则，触发记录与已读状态
+- **提醒联动**: 可从提醒记录把标的加入模拟持仓
+
+### 持仓组合
+- **持仓管理**: 手动记录持仓、成本与现金余额
+- **组合视图**: 汇总市值、盈亏与仓位分布
+- **现金调整**: 设置或调整现金余额（覆盖当前值，不保留存取流水）
 
 ### 现代化前端
 - **响应式设计**: 支持桌面和移动端
@@ -141,23 +152,24 @@
 
 ### 前置要求
 
-- **Python 3.10+**
-- **Node.js 18+**
-- **npm 9+** 或 **pnpm** 或 **yarn**
+- **Python 3.10+**（应用声明 `>=3.10`；仓库的 `tools/ci`、`tools/architecture` 使用 `tomllib`，需要 3.11+；CI 与 Docker 使用 3.12）
+- **Node.js 20.9+**（Next.js 16.2.6 的 engines 要求；CI 与 Docker 使用 Node 22）
+- **npm**（仓库只维护 `package-lock.json`，CI 使用 `npm ci`；不支持 pnpm/yarn）
 
 ### ⚠️ 端口冲突检查（重要）
 
 本项目使用以下端口：
 | 服务 | 端口 | 说明 |
 |------|------|------|
-| 后端 (FastAPI) | **8000** | REST API 服务 |
+| 后端 (FastAPI) | **8001** | 本地开发 REST API 服务 |
 | 前端 (Next.js) | **3000** | Web 界面 |
+| Docker Compose 后端 | **8000** | 容器内 `uvicorn` 监听 8000 |
 
 **启动前必须确认端口未被占用**，尤其是本机同时存在 `quant-trading-tool` 项目时，该项目也使用 8000 端口。
 
 ```powershell
 # 检查端口占用
-netstat -ano | findstr "LISTENING" | findstr ":8000 :3000"
+netstat -ano | findstr "LISTENING" | findstr ":8001 :3000 :8000"
 
 # 如果端口被占用，杀掉对应进程
 taskkill /PID <进程ID> /F
@@ -172,8 +184,8 @@ taskkill /PID <进程ID> /F
 
 此脚本会自动:
 1. 检查依赖环境
-2. 安装缺失的依赖
-3. 启动后端 (http://localhost:8000)
+2. 安装缺失的依赖（注意：脚本目前只安装 `backend/requirements.txt`，缺少量化依赖和 pytest，见下方“手动启动”）
+3. 启动后端 (http://localhost:8001)
 4. 启动前端 (http://localhost:3000)
 
 ### 手动启动
@@ -188,24 +200,27 @@ cd Pro_Trading_DS
 #### 2. 启动后端
 
 ```bash
+# 在仓库根目录安装全部依赖（量化包 + 后端服务 + 测试工具）
+python tools/ci/install_python_dependencies.py
+
 cd backend
 
-# 创建虚拟环境 (推荐)
+# 创建虚拟环境 (推荐，可在安装依赖前完成)
 python -m venv venv
 .\venv\Scripts\activate  # Windows
 # source venv/bin/activate  # macOS/Linux
 
-# 安装依赖
-pip install -r requirements.txt
-
 # 设置 PYTHONPATH（必须，否则 lobster_quant 模块无法导入）
+# 从 backend 目录运行时，root;backend 等价于 $PWD\..;$PWD
 $env:PYTHONPATH = "$PWD\..;$PWD"
 
 # 启动服务
 python main.py
 ```
 
-后端将在 http://localhost:8000 启动
+> `pip install -r backend/requirements.txt` 只覆盖后端服务依赖，缺少 pandas、numpy、akshare、plotly、pydantic-settings、streamlit 及 pytest 等量化与测试依赖。全新环境请使用上面的统一安装脚本。
+
+后端将在 http://localhost:8001 启动
 
 #### 3. 启动前端
 
@@ -219,7 +234,7 @@ npm install
 npm run dev
 ```
 
-前端将在 http://localhost:3000 启动
+前端将在 http://localhost:3000 启动。前端通过 `NEXT_PUBLIC_API_URL` 访问后端，默认 `http://localhost:8001`。
 
 ### Agent / 知识库入口
 
@@ -233,18 +248,19 @@ npm run dev
 ### 访问应用
 
 - **前端界面**: http://localhost:3000
-- **API文档**: http://localhost:8000/docs (Swagger UI)
-- **API存活探针**: http://localhost:8000/api/health/live
-- **API就绪探针**: http://localhost:8000/api/health/ready
-- **指标**: http://localhost:8000/metrics
+- **API文档**: http://localhost:8001/docs (Swagger UI)
+- **API存活探针**: http://localhost:8001/api/health/live
+- **API就绪探针**: http://localhost:8001/api/health/ready
+- **指标**: http://localhost:8001/metrics
 
 ### 常见问题
 
 | 问题 | 原因 | 解决方案 |
 |------|------|----------|
-| 后端返回错误数据结构 | 端口 8000 被其他项目占用 | `netstat -ano \| findstr ":8000"` 查找并杀掉占用进程 |
-| `ModuleNotFoundError: lobster_quant` | PYTHONPATH 未设置 | 启动前执行 `$env:PYTHONPATH = "$PWD\..;$PWD"` |
+| 后端返回错误数据结构 | 端口 8001 被其他项目或旧实例占用 | `netstat -ano \| findstr ":8001"` 查找并杀掉占用进程 |
+| `ModuleNotFoundError: lobster_quant` | PYTHONPATH 未包含仓库根目录 | 启动前执行 `$env:PYTHONPATH = "$PWD\..;$PWD"`（在 `backend` 目录内），或在根目录使用 `backend;.` |
 | 前端 hydration 错误 | 浏览器扩展干扰 | 已在 `layout.tsx` 添加 `suppressHydrationWarning`，可忽略 |
+| 依赖导入失败（pandas/akshare 等） | 只安装了 `backend/requirements.txt` | 在根目录运行 `python tools/ci/install_python_dependencies.py` |
 
 ---
 
@@ -257,25 +273,45 @@ Pro_Trading_DS/
 ├── backend/                    # FastAPI 后端 API 服务
 ├── lobster_quant/              # 核心量化分析引擎（Python 库）
 ├── lobster-quant-web/          # Next.js 前端 Web 界面
-├── data/                       # 运行时数据（缓存、策略配置）
-├── docs/                       # 项目文档（设计文档、迁移指南）
+├── eval/                       # 金融 MAS 评测脚本与夹具
+├── tools/                      # CI 检查、架构校验、策略迁移与 E2E 服务
+├── data/                       # 运行时数据（缓存、回测结果、模拟数据）
+├── docs/                       # 项目文档（ADR、架构、计划、迁移指南）
 ├── logs/                       # 应用日志文件
+├── .github/                    # GitHub Actions CI 工作流
 ├── .sisyphus/                  # AI Agent 工作计划
+├── Dockerfile                  # 后端镜像构建
+├── compose.yaml                # Docker Compose 编排
+├── alembic.ini                 # Alembic 迁移配置
+├── ruff.toml                   # 全库 Ruff 规则
+├── financial-mas.json          # 金融 MAS 模型配置（本地，已忽略）
+├── financial-classifications.json # 金融分类配置（本地，已忽略）
 ├── start-dev.ps1               # 一键启动脚本（前端+后端）
-├── README.md                   # 项目说明文档
-└── *.txt                       # 构建/lint 输出日志（临时文件）
+└── README.md                   # 项目说明文档
 ```
+
+> 自建策略默认位于各入口自身的旧目录（策略路由与历史为 `lobster_quant/data/strategies/custom`，回测与模拟为后端 CWD 下的 `data/strategies/custom`）；配置 `STRATEGY_CUSTOM_DIR` 后可迁移到统一目录（见[统一自建策略存储](#统一自建策略存储)）。
 
 ### 各目录详细说明
 
 | 目录 | 用途 | 技术栈 |
 |------|------|--------|
 | `backend/` | REST API 服务，提供股票数据、扫描、回测、策略管理等接口 | FastAPI, Pydantic, uvicorn |
+| `backend/agent/` | Agent Copilot 与双金融 MAS（market_mas、portfolio_mas、shared、integration） | Python, Celery, SQLAlchemy |
+| `backend/rag/` | 文档解析、分块、嵌入与向量检索 | Python, pypdf, markdown-it-py |
+| `backend/workers/` | Celery 任务定义与 worker 入口 | Celery |
+| `backend/migrations/` | Alembic 迁移脚本 | Alembic |
+| `backend/observability/` | 日志与 Prometheus 指标 | Python |
+| `backend/services/` | 告警监控、告警规则、计算队列与后台任务 | Python |
+| `backend/db/` | SQLAlchemy 模型、仓储与会话 | SQLAlchemy |
+| `backend/tests/` | 后端 API 与集成测试 | pytest |
 | `lobster_quant/` | 核心分析库，包含数据引擎、技术指标、信号生成、回测引擎 | Python, pandas, numpy, yfinance |
 | `lobster-quant-web/` | 前端 Web 应用，提供可视化分析界面 | Next.js 16, React 19, Tailwind CSS, shadcn/ui |
-| `data/cache/` | 股票数据缓存（自动生成，可删除） | JSON/Parquet |
-| `data/strategies/` | 用户自定义策略配置 | JSON |
-| `docs/` | 项目设计文档、API 文档、更新日志 | Markdown |
+| `eval/` | 金融 MAS 可复现评测脚本与合成夹具 | Python |
+| `tools/` | CI 检查、架构校验、策略迁移、E2E API 服务 | Python, Node |
+| `data/cache/` | 股票数据缓存（自动生成，可删除） | Parquet（DataFrame）/ Pickle（其他对象）+ `.meta.json` |
+| `data/strategies/` | 用户自定义策略配置（迁移前默认位置） | JSON |
+| `docs/` | ADR、架构说明、实施计划与迁移指南 | Markdown |
 | `logs/` | 后端运行日志，按日期分割 | Text |
 
 ### 详细架构
@@ -296,7 +332,25 @@ Pro_Trading_DS/
 │   │       ├── settings.py   # 设置端点
 │   │       ├── stocks.py     # 股票数据端点
 │   │       ├── strategy.py   # 策略管理端点
-│   │       └── simulation.py # 模拟端点
+│   │       ├── strategy_history.py # 策略历史端点
+│   │       ├── simulation.py # 模拟端点
+│   │       ├── watchlist.py  # 自选股端点
+│   │       ├── alerts.py     # 提醒端点
+│   │       ├── portfolio.py  # 持仓端点
+│   │       ├── signals_stats.py # 信号统计端点
+│   │       ├── agent.py      # Agent Copilot 端点
+│   │       ├── documents.py  # 知识库端点
+│   │       ├── financial.py  # 金融 MAS 端点
+│   │       └── health.py     # 健康检查端点
+│   ├── agent/                 # Copilot 与双金融 MAS
+│   ├── rag/                   # 文档解析与检索
+│   ├── workers/               # Celery 任务与 worker
+│   ├── migrations/            # Alembic 迁移
+│   ├── services/              # 告警、计算队列与后台任务
+│   ├── observability/         # 日志与指标
+│   ├── db/                    # 数据库模型与会话
+│   ├── tests/                 # 后端测试
+│   ├── deployment.py          # 环境变量声明
 │   ├── main.py                # FastAPI 应用入口
 │   └── requirements.txt       # Python依赖
 │
@@ -305,7 +359,9 @@ Pro_Trading_DS/
 │   │   ├── analysis/          # 分析模块
 │   │   │   ├── backtest/     # 回测引擎
 │   │   │   │   ├── engine.py # 回测执行器
-│   │   │   │   └── metrics.py# 绩效指标计算
+│   │   │   │   ├── metrics.py# 绩效指标计算
+│   │   │   │   ├── portfolio.py# 组合回测
+│   │   │   │   └── walk_forward.py# 滚动窗口回测
 │   │   │   ├── indicators/   # 技术指标
 │   │   │   │   ├── base.py   # 基础指标函数
 │   │   │   │   ├── momentum.py# 动量指标
@@ -324,7 +380,6 @@ Pro_Trading_DS/
 │   │   │   ├── signal_engine.py# 信号引擎
 │   │   │   ├── risk_engine.py# 风险引擎
 │   │   │   ├── strategy_manager.py# 策略管理
-│   │   │   ├── portfolio_backtest.py# 组合回测
 │   │   │   ├── trade_simulator.py# 交易模拟
 │   │   │   └── scheduler.py# 调度器
 │   │   ├── data/              # 数据层
@@ -350,6 +405,11 @@ Pro_Trading_DS/
 │   │   │   ├── backtest/     # 回测页面
 │   │   │   ├── strategy/     # 策略管理页面
 │   │   │   ├── simulation/   # 模拟仪表盘
+│   │   │   ├── watchlist/    # 自选股页面
+│   │   │   ├── portfolio/    # 持仓组合页面
+│   │   │   ├── alerts/       # 提醒页面
+│   │   │   ├── copilot/      # Agent Copilot 页面
+│   │   │   ├── knowledge/    # 知识库页面
 │   │   │   └── settings/     # 设置页面
 │   │   ├── components/        # React组件
 │   │   │   ├── charts/       # 图表组件
@@ -368,17 +428,36 @@ Pro_Trading_DS/
 │   └── tsconfig.json          # TypeScript配置
 │
 ├── data/                      # 数据目录
-│   └── cache/                # 数据缓存
+│   ├── cache/                # 数据缓存
+│   └── strategies/           # 自建策略（迁移前默认位置）
 │
 ├── docs/                      # 项目文档
+│   ├── adr/                  # 架构决策记录 0001-0007
+│   ├── architecture/         # 运行时、金融 MAS、Agent 契约与基线
+│   ├── plans/                # 治理与金融 MAS 实施计划
 │   ├── updates/              # 更新日志
-│   └── superpowers/          # 开发计划
+│   ├── DESIGN.md             # 早期设计文档（已过时）
+│   └── MIGRATION.md          # 模块身份迁移指南
 │
+├── eval/                      # 金融 MAS 评测
+├── tools/                     # CI 检查与辅助脚本
 ├── logs/                      # 日志文件
+├── .github/                   # GitHub Actions
+├── Dockerfile                # 后端镜像
+├── compose.yaml              # Compose 编排
+├── alembic.ini               # Alembic 配置
+├── ruff.toml                 # Ruff 规则
 ├── start-dev.ps1             # 开发启动脚本
 ├── .gitignore                # Git忽略配置
 └── README.md                 # 项目说明
 ```
+
+### 文档索引
+
+- **架构决策**：`docs/adr/` 0001-0007；模块身份以 [ADR-0006](docs/adr/0006-canonical-module-identity.md) 与 [docs/MIGRATION.md](docs/MIGRATION.md) 为准。
+- **架构说明**：`docs/architecture/` 包含 [runtime.md](docs/architecture/runtime.md)、金融 MAS 系列文档、Agent 契约与基线。
+- **实施计划**：`docs/plans/` 包含治理计划（待实施）、下一轮治理方案（待实施）与金融双 MAS 计划。
+- `docs/DESIGN.md` 为早期 Streamlit 时代文档，已过时；`docs/STRATEGY_BACKTEST.md` 为 Next.js 早期文档，其中部分接口路径已过时。
 
 ---
 
@@ -401,6 +480,8 @@ stock_data = engine.fetch_stock("AAPL")
 - 异步批量获取
 - 健康监控
 
+> 以下示例假定已按“快速开始”设置 `PYTHONPATH`（包含仓库根目录），并已安装量化依赖。
+
 ### 2. 指标引擎 (IndicatorEngine)
 
 计算所有技术指标。
@@ -413,14 +494,15 @@ df_with_indicators = engine.compute_all(stock_data.daily)
 ```
 
 **支持的指标**:
-- MA (5, 10, 20, 60, 120, 200)
-- RSI (14)
+- SMA / EMA
+- MA 多头排列；`compute_all` 额外输出 MA20/MA50/MA200
+- 线性回归斜率 (日/周/月)
+- RSI (14)、ROC (20)、动量评分
 - MACD (12, 26, 9)
 - ATR (14)
 - Bollinger Bands (20, 2)
-- OBV
-- Stochastic
-- ADX
+- 跳空 (Gap)
+- OBV、成交量比率、成交量趋势
 
 ### 3. 信号生成器 (SignalGenerator)
 
@@ -440,13 +522,14 @@ score = generator.calculate_score(df_with_indicators)
 - 形态得分 (25%): MACD、均线金叉/死叉
 
 **信号分类**:
-| 评分范围 | 信号类型 | 建议 |
+| 评分范围 | 信号类型 | 条件 |
 |----------|----------|------|
-| 80-100 | 强烈推荐 | 强势买入 |
-| 60-79 | 推荐 | 适量买入 |
-| 40-59 | 持有 | 持有观望 |
-| 20-39 | 观望 | 谨慎观望 |
-| 0-19 | 卖出 | 考虑卖出 |
+| ≥70 | 强烈推荐 | 评分 ≥70 且上涨概率 ≥60 |
+| ≥50 | 推荐 | 评分 ≥50 且上涨概率 ≥50 |
+| ≥30 | 持有 | 评分 ≥30 |
+| <30 | 观望 | 其余情况 |
+
+> 信号类型 Literal 中包含 `sell`，但当前生成器不会产出“卖出”档。
 
 ### 4. 回测引擎 (BacktestEngine)
 
@@ -463,32 +546,37 @@ results = engine.run(data, score_series, symbol="AAPL")
 - 固定持仓周期
 - 滑点模拟 (默认0.1%)
 - 手续费计算 (默认0.1%)
-- 风险管理 (止损)
 - 全面的绩效指标
 
-**绩效指标**:
-- 总收益率
-- 年化收益率
+**绩效指标** (`BacktestMetrics`):
+- 总收益率 / 年化收益率
+- 波动率
 - Sharpe比率
-- Sortino比率
 - 最大回撤
 - 胜率
 - 盈亏比
+- 交易次数、平均持仓天数、平均盈利/亏损
+- 月度/年度收益
+
+> Sortino 比率不在 `BacktestMetrics` 中，仅由 `analysis/backtest/metrics.py` 与 walk-forward 回测提供；主回测引擎不包含止损逻辑。
 
 ### 5. 策略管理器 (StrategyManager)
 
 管理策略的创建、编辑、删除和比较。
 
 ```python
-from lobster_quant.src.core.strategy_manager import StrategyManager
+from pathlib import Path
 
-manager = StrategyManager()
+from lobster_quant.src.core.strategy_manager import StrategyManager
+from lobster_quant.src.data.models import StrategyParams
+
+# 传入 custom_dir 后，预设改为从包内 src/config/presets 读取，自建策略写入该目录
+manager = StrategyManager(custom_dir=Path("data/strategies/custom"))
 
 # 列出所有策略
 strategies = manager.list_strategies()
 
 # 创建自定义策略
-from lobster_quant.src.data.models import StrategyParams
 params = StrategyParams(
     holdingDays=15,
     minScore=65,
@@ -497,7 +585,7 @@ params = StrategyParams(
 )
 strategy = manager.create_strategy("My Strategy", "自定义策略", params)
 
-# 比较策略
+# 比较策略（当前为占位实现：metrics 为 None，equity_curve 为空）
 comparison = manager.compare_strategies(
     ["conservative", "balanced", "aggressive"],
     "AAPL",
@@ -505,6 +593,8 @@ comparison = manager.compare_strategies(
     "2024-12-31"
 )
 ```
+
+> `StrategyManager()` 默认 `data_dir="data"`，会读取 `data/strategies/presets`（仓库中为空）和 `data/strategies/custom`；一旦传入 `custom_dir`，预设改从包内 `src/config/presets` 读取，自建策略写入指定目录。`compare_strategies` 目前仅返回占位结构（`metrics` 为 `None`、`equity_curve` 为空），逐策略回测尚未接入。
 
 **预设策略**:
 | 策略 | 持仓天数 | 最低评分 | 仓位大小 | 最大持仓 |
@@ -523,7 +613,7 @@ from lobster_quant.src.analysis.backtest.portfolio import PortfolioBacktest
 portfolio = PortfolioBacktest()
 result = portfolio.run(
     symbols=["AAPL", "TSLA", "GOOG"],
-    strategy=strategy,
+    strategy=strategy,  # 需先创建/获取 Strategy 对象
     start_date="2024-01-01",
     end_date="2024-12-31"
 )
@@ -579,8 +669,12 @@ result = scheduler.run_strategy(strategy_id="balanced", market="US")
 | GET | `/` | API根路径 |
 | GET | `/health` | 兼容旧客户端的基础健康检查 |
 | GET | `/api/health/live` | 进程存活探针 |
-| GET | `/api/health/ready` | 数据库就绪状态与 provider 配置状态 |
+| GET | `/api/health/ready` | 数据库、AI provider、Redis 就绪状态 |
+| GET | `/api/health/data-sources` | 各市场数据源池状态 |
+| GET | `/api/health/data-sources/{market}` | 单个市场数据源状态 |
 | GET | `/metrics` | 低基数 Prometheus 文本指标 |
+
+> 所有业务路由由 `backend/main.py` 以 `/api/<router>` 前缀注册。各分组表格中的路径为该前缀之后的相对路径。
 
 ### Agent API `/api/agent`
 
@@ -603,10 +697,16 @@ result = scheduler.run_strategy(strategy_id="balanced", market="US")
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
+| GET | `/connection` | 金融 LLM 连接配置状态 |
+| POST | `/connection/check` | 测试金融 LLM 连接 |
+| POST | `/constraints/parse` | 自然语言约束解析为待确认草稿 |
+| POST | `/live/prepare` | 用最新行情与已保存持仓生成只读数据集 |
 | POST | `/market-investigations` | 创建 Market only 工作流 |
 | POST | `/portfolio-reviews` | 创建 Portfolio only 工作流 |
 | POST | `/combined-reviews` | 创建关联的 Market 与 Portfolio run |
+| GET | `/runs` | 列出金融 run |
 | GET | `/runs/{run_id}` | 获取金融 run、验证记录和类型化结果 |
+| GET | `/runs/{run_id}/relations` | 获取跨 MAS 关联记录 |
 | POST | `/runs/{run_id}/approve`、`/pause`、`/resume`、`/cancel` | 带版本校验的研究运行控制 |
 
 事件流通过 `/api/agent/runs/{run_id}/events` 获取；创建请求和结果类型以 Swagger 为准。真实数据先调用 `/api/financial/live/prepare`，再将返回的 `dataset_id` 与同一会话、时点用于创建请求。自然语言约束通过 `/api/financial/constraints/parse` 返回待确认草稿。
@@ -617,18 +717,20 @@ result = scheduler.run_strategy(strategy_id="balanced", market="US")
 |------|------|------|
 | GET | `/{symbol}` | 获取股票OHLCV数据 |
 | GET | `/{symbol}/indicators` | 获取技术指标 |
-| GET | `/{symbol}/signal` | 获取交易信号 |
+| GET | `/{symbol}/signals` | 获取交易信号 |
+| GET | `/{symbol}/options` | 获取期权分析 |
 | GET | `/{symbol}/risk` | 获取风险评估 |
 
 **参数**:
 - `symbol`: 股票代码 (如 AAPL, 0700.HK, 600519)
-- `period`: 时间周期 (1d, 1w, 1m, 3m, 6m, 1y, 5y)
+- `period`: 时间周期 (1d, 1w, 1m, 3m, 6m, ytd, 1y, 5y)，默认 `ytd`
 
 ### 股票扫描 `/api/scanner`
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
 | POST | `/scan` | 扫描股票 |
+| POST | `/scan/stream` | 流式扫描（SSE） |
 
 **请求体**:
 ```json
@@ -645,21 +747,19 @@ result = scheduler.run_strategy(strategy_id="balanced", market="US")
 | POST | `/run` | 运行基础回测 |
 | POST | `/backtest/strategy` | 运行策略回测 |
 | POST | `/backtest/portfolio` | 运行组合回测 |
-| GET | `/results` | 获取回测结果列表 |
+| GET | `/backtest/results` | 获取回测结果列表 |
+| POST | `/backtest/walk-forward` | 运行滚动窗口回测 |
+
+> 前缀是 `/api/backtest`，而策略/组合/结果/滚动窗口路由本身以 `backtest` 开头，因此完整路径会出现重复段，例如 `POST /api/backtest/backtest/strategy`。`/run` 只有单段。
 
 **策略回测请求**:
 ```
 POST /api/backtest/backtest/strategy?symbol=AAPL&strategy_id=balanced&start_date=2024-01-01&end_date=2024-12-31
 ```
 
-**组合回测请求体**:
-```json
-{
-  "symbols": ["AAPL", "TSLA", "GOOG"],
-  "strategy_id": "balanced",
-  "start_date": "2024-01-01",
-  "end_date": "2024-12-31"
-}
+**组合回测请求参数**（查询参数，非 JSON 请求体）:
+```
+POST /api/backtest/backtest/portfolio?symbols=AAPL&symbols=TSLA&strategy_id=balanced&start_date=2024-01-01&end_date=2024-12-31
 ```
 
 ### 策略管理 `/api/strategy`
@@ -671,7 +771,10 @@ POST /api/backtest/backtest/strategy?symbol=AAPL&strategy_id=balanced&start_date
 | POST | `/strategies` | 创建策略 |
 | PUT | `/strategies/{id}` | 更新策略 |
 | DELETE | `/strategies/{id}` | 删除策略 |
-| POST | `/strategies/compare` | 比较策略 |
+| POST | `/strategies/compare` | 比较策略（当前为占位实现） |
+| GET | `/{strategy_id}/backtests` | 策略历史回测记录 |
+| GET | `/{strategy_id}/simulations` | 策略历史模拟记录 |
+| GET | `/{strategy_id}/signals` | 策略信号历史 |
 
 **创建策略请求体**:
 ```json
@@ -693,11 +796,12 @@ POST /api/backtest/backtest/strategy?symbol=AAPL&strategy_id=balanced&start_date
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
-| POST | `/simulation/run` | 运行单策略模拟 |
-| POST | `/simulation/run-all` | 运行所有策略模拟 |
-| GET | `/simulation/trades` | 获取交易记录 |
-| GET | `/simulation/snapshots` | 获取每日快照 |
-| GET | `/simulation/performance` | 获取绩效指标 |
+| POST | `/run` | 运行单策略模拟 |
+| POST | `/run-all` | 运行所有策略模拟 |
+| GET | `/trades` | 获取交易记录 |
+| GET | `/snapshots` | 获取每日快照 |
+| GET | `/performance` | 获取绩效指标 |
+| POST | `/add-from-alert` | 从提醒记录加入模拟持仓 |
 
 ### 设置管理 `/api/settings`
 
@@ -705,12 +809,82 @@ POST /api/backtest/backtest/strategy?symbol=AAPL&strategy_id=balanced&start_date
 |------|------|------|
 | GET | `/` | 获取当前设置 |
 | PUT | `/` | 更新设置 |
+| POST | `/reset` | 重置设置 |
+
+### 自选股 `/api/watchlist`
+
+| 方法 | 路径 | 描述 |
+|------|------|------|
+| GET | `/` | 获取自选股与分组 |
+| POST | `/symbols` | 添加标的 |
+| POST | `/symbols/bulk` | 批量添加标的 |
+| DELETE | `/symbols/{symbol}` | 移除标的 |
+| PUT | `/groups` | 更新分组 |
+| PUT | `/tags` | 更新标签 |
+| DELETE | `/` | 清空自选股 |
+
+### 提醒 `/api/alerts`
+
+| 方法 | 路径 | 描述 |
+|------|------|------|
+| GET | `/rules` | 获取提醒规则 |
+| POST | `/rules` | 创建提醒规则 |
+| PUT | `/rules/{rule_id}` | 更新提醒规则 |
+| DELETE | `/rules/{rule_id}` | 删除提醒规则 |
+| GET | `/triggered` | 获取触发记录 |
+| POST | `/read` | 标记已读 |
+
+### 持仓组合 `/api/portfolio`
+
+| 方法 | 路径 | 描述 |
+|------|------|------|
+| GET | `/` | 获取持仓列表 |
+| POST | `/` | 新增持仓 |
+| PUT | `/{position_id}` | 更新持仓 |
+| DELETE | `/{position_id}` | 删除持仓 |
+| GET | `/summary` | 获取组合汇总 |
+| GET | `/pnl` | 获取盈亏分析 |
+| GET | `/cash` | 获取现金余额 |
+| PUT | `/cash` | 更新现金余额 |
+| POST | `/cash/adjust` | 调整现金 |
+
+### 信号统计 `/api/signals`
+
+| 方法 | 路径 | 描述 |
+|------|------|------|
+| GET | `/stats` | 获取信号统计 |
+| GET | `/history` | 获取信号历史 |
+| POST | `/record` | 记录信号 |
+
+### 其他端点
+
+| 分组 | 方法 | 路径 | 描述 |
+|------|------|------|------|
+| 缓存 `/api/cache` | POST | `/clear` | 清空数据缓存 |
+| 缓存 `/api/cache` | GET | `/stats` | 缓存统计 |
+| 帮助 `/api/help` | GET | `/` | 获取全部帮助文本 |
+| 帮助 `/api/help` | GET | `/{key}` | 获取单项帮助 |
+| 文档 `/api/documents` | POST | （空路径） | 上传文档 |
+| 文档 `/api/documents` | GET | （空路径） | 列出文档 |
+| 文档 `/api/documents` | GET | `/{document_id}` | 获取文档 |
+| 文档 `/api/documents` | DELETE | `/{document_id}` | 删除文档 |
+| 文档 `/api/documents` | POST | `/search` | 检索知识库 |
 
 ### 交互式文档
 
 启动后端后访问:
-- **Swagger UI**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
+- **Swagger UI**: http://localhost:8001/docs
+- **ReDoc**: http://localhost:8001/redoc
+
+---
+
+## 已知限制
+
+- 前端部分区块仍在调用旧路径或旧数据源，页面恢复工作列在[全库架构治理实施计划](docs/plans/architecture-governance-plan.md)（待实施），例如顶栏数据源状态、回测历史与部分模拟/图表入口。
+- 策略比较 `compare_strategies` 目前返回占位结构；`/api/strategy/strategies/compare` 未接入真实回测。
+- 期权链数据缺失时返回 `DATA_UNAVAILABLE`，页面提示“期权链数据不可用”，相关指标以估算值展示。
+- `docs/DESIGN.md` 为早期 Streamlit 时代文档；`docs/STRATEGY_BACKTEST.md` 为 Next.js 早期文档，路径与行为可能已过时，均不作为权威参考；模块身份以 [docs/MIGRATION.md](docs/MIGRATION.md) 和 [ADR-0006](docs/adr/0006-canonical-module-identity.md) 为准。
+- 项目仅用于研究与模拟，不包含实盘下单、OCR 或生产密钥托管。
 
 ---
 
@@ -746,7 +920,7 @@ Web/API 默认使用 `synthetic-demo-v1` 合成演示，也可选择“我的美
 从仓库根目录运行，输出目录须为新的空目录：
 
 ```powershell
-$env:PYTHONPATH="backend;."
+$env:PYTHONPATH="backend;.;lobster_quant"
 python eval/run_financial_mas_w8.py --domain all --output-dir logs/financial-mas/my-evaluation
 ```
 
@@ -805,8 +979,21 @@ python eval/run_financial_mas_w8.py --domain all --output-dir logs/financial-mas
 ### 模拟仪表盘 (Simulation)
 - 每日模拟触发
 - 交易记录（开仓/平仓）
-- 绩效指标卡片
-- 滚动窗口分析
+- 绩效指标卡片（固定近 1 个月窗口）
+
+### 自选股 (Watchlist)
+- 自选股列表与分组、标签管理
+- 批量添加与快速分析入口
+
+### 持仓组合 (Portfolio)
+- 持仓列表与组合汇总
+- 盈亏与仓位分布
+- 现金余额查看与调整
+
+### 提醒 (Alerts)
+- 价格、评分与信号提醒规则
+- 触发记录与已读状态
+- 从提醒记录加入模拟持仓
 
 ### 设置 (Settings)
 - 数据源配置
@@ -814,37 +1001,66 @@ python eval/run_financial_mas_w8.py --domain all --output-dir logs/financial-mas
 - 评分权重设置
 - 回测参数设置
 
+> 前端共 13 个路由：alerts、analysis、backtest、copilot、dashboard、knowledge、portfolio、scanner、settings、simulation、strategy、watchlist，以及根路径重定向到 `/dashboard`。侧边栏按 `src/components/layout/nav-config.ts` 分为 Overview（Dashboard、Copilot、Knowledge）、Research（Watchlist、Scanner、Analysis）、Trading（Strategy、Backtest、Simulation、Portfolio、Alerts），底部为 Settings。
+
 ---
 
 ## 配置说明
 
 ### 环境变量
 
-在项目根目录创建 `.env` 文件:
+配置分两套，读取方式不同：
+
+1. **量化包 `Settings`**（`lobster_quant/src/config/settings.py`）：pydantic-settings 读取启动工作目录下的 `.env`，字段包括 `APP_NAME`、`DEBUG`、`LOG_LEVEL`、`ENABLE_*`、`DATA_*`、指标/评分/回测参数与 `BENCHMARK_SYMBOL` 等。因此 `.env` 只在其所在目录被作为启动 CWD 时生效。
+2. **后端部署契约**（`backend/deployment.py`）：后端自身**不调用 `load_dotenv`**，这些变量来自 shell 环境或 Docker Compose。`.env.example` 与 `backend/deployment.py` 的声明由 `backend/tests/test_deployment.py` 强制保持一致。
+
+后端声明的完整变量（默认值与用途以 `backend/deployment.py` 和 `.env.example` 为准）：
+
+| 变量 | 用途 |
+|------|------|
+| `DATABASE_URL` | API 与 worker 的 SQLAlchemy 连接串 |
+| `REDIS_URL` | 队列连接；未设置时 API 使用内联模式 |
+| `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` | 通用助手的模型提供商与模型 |
+| `AI_EMBEDDING_MODEL` / `AI_EMBEDDING_DIMENSION` / `AI_EMBEDDING_TIMEOUT_SECONDS` | 嵌入模型、维度与超时（`fake-384` 可离线） |
+| `AGENT_DATA_DIR` | 本地 SQLite 数据库目录 |
+| `AGENT_TASK_SOFT_TIMEOUT` / `AGENT_TASK_HARD_TIMEOUT` | worker 任务软/硬超时（秒） |
+| `STRATEGY_CUSTOM_DIR` | 迁移后的自建策略绝对目录 |
+| `ALERT_DATA_DIR` | 提醒规则与历史目录 |
+| `DOCUMENT_STORAGE_DIR` | 上传文档目录 |
+| `FINANCIAL_CONFIG_PATH` | 金融模型配置文件 |
+| `FINANCIAL_AI_BASE_URL` / `FINANCIAL_AI_MODEL` / `FINANCIAL_AI_API_KEY` | 金融 MAS 独立模型配置 |
+| `FINANCIAL_PORTFOLIO_DIR` | 真实持仓与现金目录 |
+| `FINANCIAL_CLASSIFICATIONS_FILE` | 金融分类配置文件 |
+| `APP_COMMIT` | 随任务记录的版本号 |
+
+`.env.example` 另外提供 `POSTGRES_DB`、`POSTGRES_USER`、`POSTGRES_PASSWORD` 与 `NEXT_PUBLIC_API_URL` 供 Compose 使用。复制示例文件即可开始：
+
+```powershell
+Copy-Item .env.example .env
+```
+
+> Compose 通过 `${DATABASE_URL:?...}` 读取完整连接串，因此修改 `POSTGRES_PASSWORD` 时，必须同步修改 `DATABASE_URL` 内的密码，否则数据库凭据不一致。
+
+量化包的 `.env` 字段（如 `DATA_YEARS`、`RSI_PERIOD`、`BENCHMARK_SYMBOL`）示例：
 
 ```env
-# 应用配置
 APP_NAME=Lobster Quant
 DEBUG=false
 LOG_LEVEL=INFO
 
-# 市场配置
 ENABLE_US_STOCK=true
 ENABLE_HK_STOCK=true
 ENABLE_A_STOCK=false
 
-# 数据配置
 DATA_YEARS=3
 DATA_CACHE_DIR=./data/cache
 DATA_CACHE_TTL=3600
 DATA_TIMEOUT=10
 
-# 数据源
 US_DATA_PROVIDER=yfinance
 HK_DATA_PROVIDER=yfinance
 A_DATA_PROVIDER=akshare
 
-# 指标参数
 MA_SHORT_PERIOD=20
 MA_LONG_PERIOD=200
 RSI_PERIOD=14
@@ -855,74 +1071,31 @@ MACD_SIGNAL=9
 BB_PERIOD=20
 BB_STD=2.0
 
-# 评分权重 (总和为1.0)
 SCORE_WEIGHT_TREND=0.40
 SCORE_WEIGHT_MOMENTUM=0.20
 SCORE_WEIGHT_VOLUME=0.15
 SCORE_WEIGHT_PATTERN=0.25
 
-# 回测参数
 BACKTEST_HOLDING_DAYS=20
 BACKTEST_MIN_SCORE=20
 BACKTEST_LOOKBACK_DAYS=500
 BACKTEST_SLIPPAGE_PCT=0.001
 BACKTEST_COMMISSION_PCT=0.001
 
-# 基准
 BENCHMARK_SYMBOL=SPY
 ```
 
 ### 预设配置
 
-项目提供三种预设配置:
+预设文件位于 `lobster_quant/src/config/presets/`，只包含策略参数，没有 `scoring_weights`：
 
-#### 保守型 (Conservative)
-```json
-{
-  "scoring_weights": {
-    "trend": 0.50,
-    "momentum": 0.15,
-    "volume": 0.10,
-    "pattern": 0.25
-  },
-  "backtest": {
-    "holding_days": 10,
-    "min_score": 40
-  }
-}
-```
+| 策略 | 文件 | 持仓天数 | 最低评分 | 仓位大小 | 最大持仓 | 初始资金 |
+|------|------|----------|----------|----------|----------|----------|
+| Conservative | `conservative.json` | 30 | 75 | 5% | 3 | 100000 |
+| Balanced | `balanced.json` | 20 | 60 | 10% | 5 | 100000 |
+| Aggressive | `aggressive.json` | 10 | 50 | 15% | 8 | 100000 |
 
-#### 平衡型 (Balanced)
-```json
-{
-  "scoring_weights": {
-    "trend": 0.40,
-    "momentum": 0.20,
-    "volume": 0.15,
-    "pattern": 0.25
-  },
-  "backtest": {
-    "holding_days": 20,
-    "min_score": 20
-  }
-}
-```
-
-#### 激进型 (Aggressive)
-```json
-{
-  "scoring_weights": {
-    "trend": 0.30,
-    "momentum": 0.30,
-    "volume": 0.20,
-    "pattern": 0.20
-  },
-  "backtest": {
-    "holding_days": 30,
-    "min_score": 10
-  }
-}
-```
+三种预设均为 `positionSizing: "fixed"`，滑点与手续费均为 `0.001`。
 
 ---
 
@@ -933,8 +1106,8 @@ BENCHMARK_SYMBOL=SPY
 #### 添加新的技术指标
 
 1. 在 `lobster_quant/src/analysis/indicators/` 创建新文件
-2. 实现指标计算函数
-3. 在 `indicator_engine.py` 中注册
+2. 实现 `Indicator` 子类并用 `@IndicatorRegistry.register` 注册
+3. 在 `indicator_engine.py` 的 `_setup_default_indicators` 与 `compute_all` 中接入
 
 ```python
 # lobster_quant/src/analysis/indicators/custom.py
@@ -1013,9 +1186,9 @@ export function CustomCard({ title, children }: CustomCardProps) {
 
 #### Python (后端)
 
-- 使用 Black 格式化代码
+- 使用 Black 格式化代码（本地习惯，不是 CI 门禁）
 - 使用 Ruff 进行代码检查，规则在仓库根目录的 `ruff.toml`，对全库生效
-- 使用 mypy 进行类型检查
+- 使用 mypy 进行类型检查（本地习惯，不是 CI 门禁）
 - 遵循 PEP 8 规范
 
 ```bash
@@ -1029,7 +1202,7 @@ ruff check .
 mypy .
 ```
 
-门禁命令（新增任何 lint 问题都会失败）：
+Ruff 门禁采用“棘轮”语义：`tools/ci/check_ruff_baseline.py` 记录每个目录当前的 lint 问题数，新增问题会使该目录计数上升而失败，修复后必须下调记录值。它不要求全库零问题，Black 与 mypy 也不在 CI 门禁中。
 
 ```bash
 python tools/ci/check_ruff_baseline.py
@@ -1045,6 +1218,9 @@ python tools/ci/check_ruff_baseline.py
 # 检查
 npm run lint
 
+# 类型检查
+npx tsc --noEmit
+
 # 构建验证
 npm run build
 ```
@@ -1053,32 +1229,61 @@ npm run build
 
 ## 测试
 
+CI 在仓库根目录执行以下检查（工作目录与 `PYTHONPATH` 如注）：
+
+```bash
+# 0. 安装全部 Python 依赖（首次或依赖变更时）
+python tools/ci/install_python_dependencies.py
+
+# 1. 架构与打包检查
+python -m tools.architecture.check_architecture
+python tools/ci/check_packaged_names.py
+python tools/ci/check_ruff_baseline.py
+
+# 2. 量化包测试（PYTHONPATH 为仓库根目录）
+PYTHONPATH=. python -m pytest lobster_quant/tests -q
+
+# 3. 后端测试（PYTHONPATH 为 backend 目录）
+PYTHONPATH=backend python -m pytest backend/tests -q
+
+# 4. 迁移（SQLite，PYTHONPATH 为 backend 目录）
+DATABASE_URL="sqlite+aiosqlite:///./ci.db" PYTHONPATH=backend python -m alembic upgrade head
+python -m alembic heads
+```
+
+### 量化包测试
+
+```bash
+# 运行特定测试
+PYTHONPATH=. python -m pytest lobster_quant/tests/unit/test_metrics.py -q
+
+# 运行带覆盖率的测试
+PYTHONPATH=. python -m pytest lobster_quant/tests --cov=lobster_quant.src --cov-report=html
+```
+
 ### 后端测试
 
 ```bash
-cd lobster_quant
-
-# 运行所有测试
-pytest
-
-# 运行带覆盖率的测试
-pytest --cov=src --cov-report=html
-
 # 运行特定测试
-pytest tests/unit/test_metrics.py
+PYTHONPATH=backend python -m pytest backend/tests/test_strategy_api.py -q
 ```
 
-### 前端测试
+### 前端检查与测试
+
+在 `lobster-quant-web` 目录运行：
 
 ```bash
-cd lobster-quant-web
+npm run lint
+npx tsc --noEmit
+node tools/check-import-cycles.mjs
+npm run test:unit
+npm run build
 
-# 运行E2E测试
-npm run test:e2e
-
-# 运行带UI的E2E测试
-npm run test:e2e:ui
+# E2E（默认 Chromium；Playwright 自动启动 API 与 Web）
+npm run test:e2e -- --project=chromium
 ```
+
+E2E 本地默认 API 端口 18001、Web 端口 3001（见 `playwright.config.ts`），并由 Playwright 自动启动 `tools/e2e/serve_api.py`。
 
 ---
 
@@ -1090,7 +1295,7 @@ npm run test:e2e:ui
 
 ```powershell
 # 1. 确认端口未被占用
-netstat -ano | findstr "LISTENING" | findstr ":8000 :3000"
+netstat -ano | findstr "LISTENING" | findstr ":8001 :3000 :8000"
 
 # 2. 如果端口被占用（常见：quant-trading-tool 项目占用 8000）
 taskkill /PID <进程ID> /F
@@ -1110,7 +1315,7 @@ taskkill /PID <进程ID> /F
 # 终端 1 - 后端
 cd backend
 $env:PYTHONPATH = "$PWD\..;$PWD"
-python -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
+python -m uvicorn main:app --host 127.0.0.1 --port 8001 --reload
 
 # 终端 2 - 前端
 cd lobster-quant-web
@@ -1121,7 +1326,7 @@ npm run dev
 
 ```powershell
 # 验证后端（应返回 {"title": "Lobster Quant API", ...}）
-Invoke-RestMethod http://localhost:8000/openapi.json | Select-Object -ExpandProperty info
+Invoke-RestMethod http://localhost:8001/openapi.json | Select-Object -ExpandProperty info
 
 # 验证前端
 Invoke-WebRequest http://localhost:3000 -UseBasicParsing | Select-Object StatusCode
@@ -1139,8 +1344,16 @@ npm run start
 
 #### 后端
 
+生产镜像默认使用 uvicorn：
+
 ```bash
 cd backend
+uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+`gunicorn` 不是仓库声明的依赖，如需多 worker 可自行安装（可选）：
+
+```bash
 pip install gunicorn
 gunicorn main:app -w 4 -k uvicorn.workers.UvicornWorker
 ```
@@ -1149,8 +1362,24 @@ gunicorn main:app -w 4 -k uvicorn.workers.UvicornWorker
 
 ```powershell
 Copy-Item .env.example .env
-# 修改 .env 中的 POSTGRES_PASSWORD；不要提交 .env
+# 修改 .env 中的 POSTGRES_PASSWORD；同时同步修改 DATABASE_URL 内的密码；不要提交 .env
 docker compose up --build
 ```
 
-Compose 会按数据库健康检查、Alembic 迁移、API/Worker、前端的顺序启动 PostgreSQL/pgvector、Redis、FastAPI、Celery 和 Next.js。先验证配置可用：`docker compose --env-file .env config --quiet`。详细运行边界见 [runtime.md](docs/architecture/runtime.md)。
+Compose 定义 7 个服务：`db`（pgvector/pg16）、`redis`、`migrate`（`alembic upgrade head`）、`api`、`worker-agent`、`worker-compute`、`web`。启动顺序为：`db` 健康 → `migrate` 完成 → `api`/workers 启动；`redis` 健康后才启动 API/workers；`api` 健康后启动 `web`。当前 Alembic head 为 `0005_financial_datasets`。数据卷包括 `pg_data`、`redis_data`、`document_files` 与 `strategy_custom`。先验证配置可用：
+
+```powershell
+docker compose --env-file .env config --quiet
+```
+
+详细运行边界见 [runtime.md](docs/architecture/runtime.md)。
+
+#### 统一自建策略存储
+
+`STRATEGY_CUSTOM_DIR` 指向一个已存在的绝对目录时，API、回测、模拟和策略历史统一从该目录读取自建策略；未设置时沿用旧的 `data/strategies/custom`。
+
+- 迁移工具 `tools/migrate_custom_strategies.py` 默认只读预览，`--stage DIR` 才写入目标目录。
+- `--source` 可重复，用于合并多个旧目录；`--legacy-utc-offset` 处理缺少时区的旧时间戳。
+- 遇到无法裁决的冲突、损坏记录或预设 ID 冲突时拒绝切换并保留原件。
+- Compose 的 `strategy_custom` 卷挂载到 `/app/strategy-custom`，文件需对 API 用户（UID 10001）可写。
+- 演练、切换与回退步骤见 [runtime.md 的“Unified custom strategy storage”](docs/architecture/runtime.md#unified-custom-strategy-storage)。
