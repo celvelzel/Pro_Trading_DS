@@ -81,7 +81,10 @@ def load_dataset(sessions, dataset_id, conversation_id=None):
 
 
 def read_holdings(directory=None):
-    """Read the real holdings and cash, without the display default balance."""
+    """Read actual holdings and cash without the display default.
+
+    非美股/非 USD 标的通过 excluded 返回，供调用方披露。
+    """
     # Match the existing Portfolio API's data/portfolio directory in its API process.
     portfolio_dir = directory or financial_portfolio_dir()
     store = PortfolioStore(portfolio_dir=portfolio_dir)
@@ -92,15 +95,18 @@ def read_holdings(directory=None):
     if not isinstance(positions, list) or not isinstance(cash, dict) or 'balance' not in cash:
         raise ValueError('持仓或现金文件格式不正确。')
     holdings = []
+    excluded = []
     for p in positions:
         if not isinstance(p, dict):
             raise ValueError('持仓记录格式不正确。')
         name = str(p.get('symbol', '')).strip().upper()
         if name.endswith(('.HK', '.SS', '.SZ', '.BJ')) or name.isdigit():
-            raise ValueError('第一版真实组合仅支持美股 / USD；请勿混用其他币种。')
+            excluded.append(name)
+            continue
         # Currency absent in legacy US position files means explicit USD-only input scope.
         if p.get('currency', 'USD') != 'USD':
-            raise ValueError('真实组合当前仅支持 USD。')
+            excluded.append(name)
+            continue
         holdings.append(Holding(symbol=name, quantity=p.get('shares'), currency='USD'))
     if len({h.symbol for h in holdings}) != len(holdings):
         raise ValueError('真实持仓包含重复标的。')
@@ -112,7 +118,7 @@ def read_holdings(directory=None):
             raise ValueError()
     except Exception as exc:
         raise ValueError('请提供明确、非负的 USD 现金余额。') from exc
-    return holdings, amount
+    return holdings, amount, excluded
 
 
 class YahooCapture:
@@ -209,7 +215,7 @@ def capture_inputs(conversation_id, workflow, symbol='MU', sector_benchmark=None
     if not config.ready:
         raise ValueError('请先填写独立的金融 MAS 模型配置，再准备真实数据。')
     source = source or YahooCapture()
-    holdings, cash = read_holdings(directory) if workflow != 'market' else ([], None)
+    holdings, cash, excluded = read_holdings(directory) if workflow != 'market' else ([], None, [])
     symbol = symbol.strip().upper()
     # Typed symbol validation, before external data calls.
     from pydantic import TypeAdapter
@@ -255,6 +261,9 @@ def capture_inputs(conversation_id, workflow, symbol='MU', sector_benchmark=None
     limitations = list(source.limitations)
     if snapshot:
         limitations.append('来源为用户保存的持仓；未与券商账户对账。')
+    if snapshot and excluded:
+        limitations.append('以下非美股/非 USD 持仓未纳入本次分析快照（仅计入持仓报表）：'
+            + '、'.join(sorted(excluded)) + '。')
     if not events:
         limitations.append('本次没有取得可用新闻；不会补造事件证据。')
     missing_classes = sorted(name for name in held_names if not classes[name].asset_class or not classes[name].sector)

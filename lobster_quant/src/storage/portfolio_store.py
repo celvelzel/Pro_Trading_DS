@@ -186,7 +186,7 @@ class PortfolioStore:
             symbol = pos["symbol"]
             shares = pos["shares"]
             cost_basis = pos["cost_basis"]
-            current_price = current_prices.get(symbol) or cost_basis
+            current_price = current_prices.get(symbol) or pos.get("price_override") or cost_basis
 
             cost = cost_basis * shares
             market_value = current_price * shares
@@ -234,7 +234,7 @@ class PortfolioStore:
         for strategy_id, group in strategy_map.items():
             total_cost = sum(p["cost_basis"] * p["shares"] for p in group)
             total_market = sum(
-                (current_prices.get(p["symbol"]) or p["cost_basis"]) * p["shares"]
+                (current_prices.get(p["symbol"]) or p.get("price_override") or p["cost_basis"]) * p["shares"]
                 for p in group
             )
             pnl = total_market - total_cost

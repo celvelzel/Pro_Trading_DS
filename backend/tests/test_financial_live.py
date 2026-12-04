@@ -201,8 +201,8 @@ def test_strict_holdings_requires_actual_cash_and_preserves_files(tmp_path):
     cash=tmp_path/'cash.json'
     cash.write_text('{"balance": 2000}')
     before=positions.read_bytes(),cash.read_bytes()
-    holdings,balance=live.read_holdings(tmp_path)
-    assert balance==Decimal(2000) and holdings[0].quantity==10
+    holdings,balance,excluded=live.read_holdings(tmp_path)
+    assert balance==Decimal(2000) and holdings[0].quantity==10 and excluded==[]
     assert before==(positions.read_bytes(),cash.read_bytes())
     assert 'cost_basis' not in holdings[0].model_dump()
 
@@ -210,26 +210,27 @@ def test_strict_holdings_requires_actual_cash_and_preserves_files(tmp_path):
 def test_strict_holdings_reads_bom_encoded_files(tmp_path):
     (tmp_path/'positions.json').write_text(json.dumps([{'symbol':'MU','shares':10}]),encoding='utf-8-sig')
     (tmp_path/'cash.json').write_text(json.dumps({'balance':2000}),encoding='utf-8-sig')
-    holdings,balance=live.read_holdings(tmp_path)
-    assert balance==Decimal(2000) and holdings[0].symbol=='MU'
+    holdings,balance,excluded=live.read_holdings(tmp_path)
+    assert balance==Decimal(2000) and holdings[0].symbol=='MU' and excluded==[]
 
 
 def test_strict_holdings_accepts_zero_cash(tmp_path):
     (tmp_path/'positions.json').write_text(json.dumps([{'symbol':'MU','shares':10}]))
     (tmp_path/'cash.json').write_text(json.dumps({'balance':0}))
-    holdings,balance=live.read_holdings(tmp_path)
-    assert balance==Decimal(0) and holdings[0].quantity==10
+    holdings,balance,excluded=live.read_holdings(tmp_path)
+    assert balance==Decimal(0) and holdings[0].quantity==10 and excluded==[]
 
 
-def test_strict_holdings_rejects_non_usd_position_currency(tmp_path):
+def test_strict_holdings_excludes_non_usd_position_currency(tmp_path):
     (tmp_path/'positions.json').write_text(json.dumps([{'symbol':'MU','shares':10,'currency':'HKD'}]))
     (tmp_path/'cash.json').write_text(json.dumps({'balance':2000}))
-    with pytest.raises(ValueError,match='USD'):
-        live.read_holdings(tmp_path)
+    holdings,balance,excluded=live.read_holdings(tmp_path)
+    assert holdings==[]
+    assert balance==Decimal(2000)
+    assert excluded==['MU']
 
 
 @pytest.mark.parametrize('positions,cash',[
-    ([{'symbol':'0700.HK','shares':10}],{'balance':2000}),
     ([{'symbol':'MU','shares':-10}],{'balance':2000}),
     ([{'symbol':'MU','shares':10},{'symbol':'MU','shares':10}],{'balance':2000}),
     ([{'symbol':'MU','shares':10}],{'balance':-1}),
@@ -240,6 +241,18 @@ def test_strict_holdings_refuses_invalid_or_mixed_inputs(tmp_path,positions,cash
     (tmp_path/'cash.json').write_text(json.dumps(cash))
     with pytest.raises(ValueError):
         live.read_holdings(tmp_path)
+
+
+def test_non_us_positions_are_excluded_from_analysis_scope(tmp_path):
+    (tmp_path/'positions.json').write_text(json.dumps([
+        {'symbol':'MU','shares':10,'cost_basis':1},
+        {'symbol':'07709.HK','shares':450,'cost_basis':6.17669},
+        {'symbol':'LOCAL','shares':5,'cost_basis':2,'currency':'HKD'}]))
+    (tmp_path/'cash.json').write_text('{"balance": 748.8}')
+    holdings,balance,excluded=live.read_holdings(tmp_path)
+    assert [h.symbol for h in holdings]==['MU']
+    assert sorted(excluded)==['07709.HK','LOCAL']
+    assert balance==Decimal('748.8')
 
 
 @pytest.mark.parametrize('text,expected',[

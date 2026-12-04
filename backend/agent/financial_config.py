@@ -24,7 +24,7 @@ class FinancialModelConfig(BaseModel):
     base_url: str = ''
     model: str = ''
     api_key: str = Field(default='', repr=False)
-    timeout_seconds: float = Field(default=25, gt=0, le=60)
+    timeout_seconds: float = Field(default=25, gt=0, le=600)
 
     @property
     def ready(self):

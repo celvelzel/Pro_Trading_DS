@@ -65,7 +65,7 @@ class RunBudget(FinancialModel):
     max_model_calls: int = Field(default=16, ge=1, le=16)
     max_tool_calls: int = Field(default=20, ge=0, le=20)
     max_rounds: int = Field(default=3, ge=1, le=3)
-    max_active_seconds: float = Field(default=120, gt=0, le=120)
+    max_active_seconds: float = Field(default=1800, gt=0, le=3600)
     max_hops: int = Field(default=2, ge=0, le=2)
     max_followups: int = Field(default=1, ge=0, le=1)
     model_calls: int = Field(default=0, ge=0)
