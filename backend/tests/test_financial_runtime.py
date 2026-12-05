@@ -424,7 +424,7 @@ def test_creation_equivalent_defaults_and_generated_correlation_replay(setup):
     d, _, _, _ = setup
     request = MarketInvestigationRequest(symbol='MU', as_of=NOW)
     run = d.create('c1', request, idempotency_key='defaults', mode='auto')
-    same = d.create('c1', request, idempotency_key='defaults', mode='auto', budget=RunBudget(max_active_seconds=120.0))
+    same = d.create('c1', request, idempotency_key='defaults', mode='auto', budget=RunBudget(max_active_seconds=1800.0))
     assert same.id == run.id
     asyncio.run(d.start(run.id))
     assert d.create('c1', request, idempotency_key='defaults', mode='auto').id == run.id
