@@ -21,6 +21,10 @@ from db.models import Conversation, FinancialInvocation, ToolCall, ToolResult
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
+#: The pre-unit-fix market driver, kept verbatim so the upgrade test can run
+#: the real legacy code without a git checkout that has historical objects.
+LEGACY_MARKET_DRIVER = Path(__file__).parent / 'fixtures' / 'legacy_market_driver.py.txt'
+
 
 def providers(check=None, forged=False):
     result = {}
@@ -383,16 +387,16 @@ def test_reusable_synthetic_policy_separate_calls_and_contexts(tmp_path, case):
     'check:1:history', 'coordinator:round:1', 'critic:round:1',
 ]] + [('coordinator:initial', True)])
 def test_actual_legacy_driver_upgrade_result_before_checkpoint(tmp_path, monkeypatch, crash_key, exhausted):
-    import subprocess
     import sys
     import types
     from datetime import timezone
 
     from agent.shared.dispatch import RuntimeContext
 
-    # Immutable pre-unit-fix blob, rather than a simulated legacy checkpoint.
-    source = subprocess.check_output(['git', 'cat-file', 'blob',
-        'f0e408e6f06b79b7ba5e55c3f96bfab2fdf165fd'], text=True)
+    # Immutable pre-unit-fix source, rather than a simulated legacy checkpoint.
+    # The bytes are vendored so the test reads the real legacy driver without
+    # asking git for a historical blob, which a shallow checkout does not have.
+    source = LEGACY_MARKET_DRIVER.read_text(encoding='utf-8')
     module = types.ModuleType('market_legacy_upgrade_fixture')
     monkeypatch.setitem(sys.modules, module.__name__, module)
     exec(compile(source, '<legacy-market-driver>', 'exec'), module.__dict__)
